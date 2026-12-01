@@ -79,6 +79,8 @@ export function Composer({
   const postable = boards.filter((b) => !b.verified_only || verifiedPoster);
   const defBoard =
     postable.find((b) => b.slug === initialBoard) ??
+    // The student's own semester board (e.g. coe-sem-3), as in the design; most branches don't have one yet.
+    (me.semester != null ? postable.find((b) => b.slug === `${(me.branch_code ?? '').toLowerCase()}-sem-${me.semester}`) : undefined) ??
     postable.find((b) => b.slug === `academics-${(me.branch_code ?? '').toLowerCase()}`) ??
     postable.find((b) => b.slug === 'campus-buzz') ??
     postable[0];
