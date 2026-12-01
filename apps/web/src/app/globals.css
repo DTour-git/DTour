@@ -480,9 +480,10 @@ select {
   .board-row {
     grid-template-columns: 52px minmax(0, 1fr);
   }
+  /* !important: .bc-latest sets display:flex inline, which beats a plain rule. */
   .board-row > .bc-num,
   .board-row > .bc-latest {
-    display: none;
+    display: none !important;
   }
   .board-cols {
     display: none !important;
