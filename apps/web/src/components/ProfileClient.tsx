@@ -29,6 +29,9 @@ export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editab
     setDraft('');
     persist({ skills: next });
   };
+  // Visitors only see this box when the student has opted in; "Off" with an
+  // empty skills line tells them nothing.
+  if (!editable && !on) return null;
   return (
     <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '20px 22px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -48,7 +51,11 @@ export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editab
           <span className={`tag ${on ? 'tag-accent' : 'tag-neutral'}`}>{on ? 'On' : 'Off'}</span>
         )}
       </div>
-      <div style={{ fontSize: 13.5, color: 'var(--color-neutral-700)', margin: '6px 0 12px' }}>Shown on Team Up to people looking for:</div>
+      {(editable || skills.length > 0) && (
+        <div style={{ fontSize: 13.5, color: 'var(--color-neutral-700)', margin: '6px 0 12px' }}>
+          Shown on Team Up to people looking for:
+        </div>
+      )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
         {skills.map((s) =>
           editable ? (
