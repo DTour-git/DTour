@@ -106,6 +106,7 @@ export default function Teams() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <Pressable
+          accessibilityRole="button"
           onPress={() => router.navigate('/you')}
           style={{
             flexDirection: 'row',
@@ -197,6 +198,7 @@ export default function Teams() {
               {incoming.map((r) => (
                 <View key={r.user.id} style={{ borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 10, gap: 8 }}>
                   <Pressable
+                    accessibilityRole="link"
                     onPress={() => router.push(`/u/${r.user.handle}`)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
                   >

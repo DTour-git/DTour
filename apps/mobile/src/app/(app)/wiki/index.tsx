@@ -48,7 +48,7 @@ export default function WikiIndex() {
         </PillRow>
         <View style={{ paddingHorizontal: 20 }}>
           {data?.mostRead && topic === null && (
-            <Pressable onPress={() => router.push(`/wiki/${data.mostRead!.slug}`)} style={{ marginTop: 20 }}>
+            <Pressable accessibilityRole="link" onPress={() => router.push(`/wiki/${data.mostRead!.slug}`)} style={{ marginTop: 20 }}>
               <Halftone height={150} label={data.mostRead.cover_label} src={data.mostRead.cover_path} />
               <Kicker style={{ marginTop: 12 }}>Most read this week</Kicker>
               <T size={23} w={600} lh={1.15} style={{ marginTop: 6 }}>
@@ -72,7 +72,7 @@ export default function WikiIndex() {
                   title={c.name}
                   tone={c.tone === 'ink' ? 'neutral' : (c.tone as Tone)}
                   right={
-                    <Pressable onPress={() => setTopic(c.id)}>
+                    <Pressable accessibilityRole="button" onPress={() => setTopic(c.id)}>
                       <T size={12.5} color={colors.neutral700}>
                         See all
                       </T>
@@ -83,7 +83,12 @@ export default function WikiIndex() {
                   .filter((a) => a.category_id === c.id)
                   .slice(0, topic ? 50 : 3)
                   .map((a) => (
-                    <Pressable key={a.id} onPress={() => router.push(`/wiki/${a.slug}`)} style={[{ paddingVertical: 13 }, rowRule]}>
+                    <Pressable
+                      accessibilityRole="link"
+                      key={a.id}
+                      onPress={() => router.push(`/wiki/${a.slug}`)}
+                      style={[{ paddingVertical: 13 }, rowRule]}
+                    >
                       <T size={16.5} w={600} lh={1.3}>
                         {a.title}
                       </T>
@@ -98,6 +103,7 @@ export default function WikiIndex() {
               </View>
             ))}
           <Pressable
+            accessibilityRole="link"
             onPress={() => router.push({ pathname: '/new', params: { type: 'article' } })}
             style={{
               marginTop: 26,

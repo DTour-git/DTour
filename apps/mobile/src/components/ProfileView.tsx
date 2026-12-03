@@ -217,6 +217,7 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
           ))}
         </View>
         <Pressable
+          accessibilityRole="link"
           onPress={async () => {
             if (mine) {
               await updateProfile(supabase, p.id, { open_to_teams: !p.open_to_teams });
@@ -272,6 +273,7 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
         >
           {(['activity', 'threads', ...(mine ? ['saved', 'drafts'] : []), 'library'] as const).map((k) => (
             <Pressable
+              accessibilityRole="button"
               key={k}
               onPress={() => setTab(k as typeof tab)}
               style={{
@@ -291,6 +293,7 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
         {tab === 'activity' &&
           data.activities.map((a) => (
             <Pressable
+              accessibilityRole="link"
               key={a.id}
               onPress={() => router.push(appRoute(a.route))}
               style={[{ flexDirection: 'row', gap: 12, paddingVertical: 14 }, rowRule]}
@@ -315,7 +318,12 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
             </Pressable>
           ))}
         {(tab === 'threads' ? data.threads : tab === 'saved' ? data.saved : []).map((t) => (
-          <Pressable key={t.id} onPress={() => router.push(`/thread/${t.id}`)} style={[{ paddingVertical: 14 }, rowRule]}>
+          <Pressable
+            accessibilityRole="link"
+            key={t.id}
+            onPress={() => router.push(`/thread/${t.id}`)}
+            style={[{ paddingVertical: 14 }, rowRule]}
+          >
             <T size={16} w={600} lh={1.3}>
               {t.title}
             </T>
@@ -327,6 +335,7 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
         {tab === 'library' &&
           data.uploads.map((u) => (
             <Pressable
+              accessibilityRole="link"
               key={u.id}
               onPress={() => router.push(`/library/${u.subject_code}`)}
               style={[{ flexDirection: 'row', gap: 12, paddingVertical: 14 }, rowRule]}
@@ -345,6 +354,7 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
         {tab === 'drafts' &&
           data.drafts.map((draft) => (
             <Pressable
+              accessibilityRole="link"
               key={draft.id}
               onPress={() => router.push({ pathname: '/new', params: { draft: draft.id } })}
               style={[{ paddingVertical: 14 }, rowRule]}

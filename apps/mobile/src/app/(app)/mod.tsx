@@ -74,7 +74,7 @@ export default function Mod() {
         <Section title="Reported posts" count={data?.reports.length ?? 0} />
         {data?.reports.map((r) => (
           <View key={r.key} style={[{ paddingVertical: 14 }, rowRule]}>
-            <Pressable onPress={() => router.push(appRoute(r.route))}>
+            <Pressable accessibilityRole="link" onPress={() => router.push(appRoute(r.route))}>
               <T size={16} w={600} color={colors.accent700}>
                 {r.title}
               </T>
@@ -162,7 +162,7 @@ export default function Mod() {
           const k = `r${r.id}`;
           return (
             <View key={r.id} style={[{ paddingVertical: 14 }, rowRule]}>
-              <Pressable onPress={() => router.push(appRoute(`/wiki/${r.article.slug}`))}>
+              <Pressable accessibilityRole="link" onPress={() => router.push(appRoute(`/wiki/${r.article.slug}`))}>
                 <T size={16} w={600} color={colors.accent700}>
                   {r.article.title}
                 </T>

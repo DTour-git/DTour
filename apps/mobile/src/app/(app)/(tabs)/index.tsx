@@ -128,7 +128,11 @@ export default function Today() {
           {week ? ` · Week ${week}` : ''}
         </T>
         {data?.exam && (
-          <Pressable onPress={() => router.push('/library')} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/library')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+          >
             <Icon name="hourglass-medium" size={14} color={colors.accent2} />
             <T size={12} color={colors.neutral700}>
               {data.exam.label} in{' '}
@@ -164,7 +168,7 @@ export default function Today() {
         </View>
 
         {data?.lead && (
-          <Pressable onPress={() => router.push(`/thread/${data.lead!.id}`)} style={{ paddingTop: 18 }}>
+          <Pressable accessibilityRole="link" onPress={() => router.push(`/thread/${data.lead!.id}`)} style={{ paddingTop: 18 }}>
             <Kicker>Pata hai aaj kya hua? · {clock(data.lead.created_at, false)}</Kicker>
             <T size={25} w={600} lh={1.12} ls={-0.01} style={{ marginTop: 8, marginBottom: 12 }}>
               {data.lead.title}
@@ -191,6 +195,7 @@ export default function Today() {
         <View style={{ marginTop: 16 }}>
           {data?.timeline.map((e, i, arr) => (
             <Pressable
+              accessibilityRole="link"
               key={e.id}
               disabled={!e.thread_id && !e.society_post_id}
               onPress={() => router.push(e.thread_id ? `/thread/${e.thread_id}` : '/societies')}
@@ -228,14 +233,19 @@ export default function Today() {
           <T size={21} w={600}>
             From the boards
           </T>
-          <Pressable onPress={() => router.navigate('/boards')} hitSlop={10}>
+          <Pressable accessibilityRole="button" onPress={() => router.navigate('/boards')} hitSlop={10}>
             <T size={13.5} w={600} color={colors.accent700}>
               All →
             </T>
           </Pressable>
         </View>
         {data?.threads.map((t) => (
-          <Pressable key={t.id} onPress={() => router.push(`/thread/${t.id}`)} style={[{ paddingVertical: 14 }, rowRule]}>
+          <Pressable
+            accessibilityRole="link"
+            key={t.id}
+            onPress={() => router.push(`/thread/${t.id}`)}
+            style={[{ paddingVertical: 14 }, rowRule]}
+          >
             <Kicker color={t.board.category_id === 2 || t.board.category_id === 4 ? colors.accent2_700 : colors.accent700}>
               {CAT[t.board.category_id]}
             </Kicker>
