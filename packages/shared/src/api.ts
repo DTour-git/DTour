@@ -470,16 +470,21 @@ export async function getThread(sb: DB, id: number, userId: string | null) {
       .order('sort', { referencedTable: 'poll_options' })
       .maybeSingle(),
   );
+  // Both start as soon as the thread row is in, alongside the other queries: Related in Library, and
+  // the attached file's subject, for its "Library › COE › Sem 3" path.
   const relatedP = threadP.then(({ data }) => {
     const a = (data as unknown as ThreadCard | null)?.attachment;
     return a?.subject
-      ? sb
-          .from('library_items')
-          .select('id,title,kind,format,subject_code')
-          .eq('subject_code', a.subject)
-          .neq('id', a.library_item_id ?? -1)
-          .order('downloads_week', { ascending: false })
-          .limit(3)
+      ? Promise.all([
+          sb
+            .from('library_items')
+            .select('id,title,kind,format,subject_code')
+            .eq('subject_code', a.subject)
+            .neq('id', a.library_item_id ?? -1)
+            .order('downloads_week', { ascending: false })
+            .limit(3),
+          sb.from('subjects').select('branch_code,semester').eq('code', a.subject).maybeSingle(),
+        ])
       : null;
   });
   const [threadRes, replies, myVote, saved, replyVotes, boards, joinedBoards, myPoll, wiki, lounge, related] = await Promise.all([
@@ -537,7 +542,12 @@ export async function getThread(sb: DB, id: number, userId: string | null) {
     joined: !!joinedBoards && must(joinedBoards).some((j) => j.board_id === board.id),
     poll: thread.kind === 'poll' ? poll : null,
     myPollOption: myPoll?.data?.option_id ?? null,
-    related: related ? must(related) : [],
+    related: related ? must(related[0]) : [],
+    /** Where the attached file lives in the Library, e.g. { branch: 'COE', semester: 3 }. */
+    attachmentPlace:
+      related?.[1].data?.branch_code && related[1].data.semester != null
+        ? { branch: related[1].data.branch_code, semester: related[1].data.semester }
+        : null,
     wiki: must(wiki),
     fromLounge: lounge?.data ?? null,
   };
@@ -1015,7 +1025,9 @@ export async function boardPicker(sb: DB) {
     const names: string[] = [];
     let cur: BoardRow | undefined = b;
     while (cur) {
-      names.unshift(cur.short_name ?? cur.name);
+      const name = cur.short_name ?? cur.name;
+      // "COE · 3rd sem" already names its parent "COE": show "Academics › COE · 3rd sem", as in the design.
+      if (!names[0]?.startsWith(`${name} ·`)) names.unshift(name);
       cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
     }
     return names;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   compact,
+  libraryPath,
   suspensionText,
   dateline,
   daysBetween,
@@ -98,5 +99,14 @@ describe('suspensionText', () => {
   });
   it('has no end date when indefinite', () => {
     expect(suspensionText({ reason: 'Harassment', ends_at: null })).toBe('You’re suspended from writing. Reason: Harassment');
+  });
+});
+
+describe('libraryPath', () => {
+  it("names the subject's branch and semester, as in the design", () => {
+    expect(libraryPath('CO201', { branch: 'COE', semester: 3 })).toBe('Library › COE › Sem 3');
+  });
+  it('falls back to the subject code when the subject is unknown', () => {
+    expect(libraryPath('CO201', null)).toBe('Library › CO201');
   });
 });
