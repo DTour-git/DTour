@@ -274,6 +274,7 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
           {(['activity', 'threads', ...(mine ? ['saved', 'drafts'] : []), 'library'] as const).map((k) => (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ selected: tab === k }}
               key={k}
               onPress={() => setTab(k as typeof tab)}
               style={{

@@ -227,6 +227,7 @@ export default function Lounge() {
           {rooms?.map((r) => (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ selected: r.slug === room }}
               key={r.slug}
               onPress={() => setRoom(r.slug)}
               style={{

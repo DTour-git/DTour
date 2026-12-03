@@ -374,6 +374,7 @@ function Composer({ me }: { me: ProfileRow }) {
           {TYPES.map(([k, l]) => (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ selected: type === k }}
               key={k}
               onPress={() => setType(k)}
               style={{
@@ -449,6 +450,7 @@ function Composer({ me }: { me: ProfileRow }) {
                   .map((b) => (
                     <Pressable
                       accessibilityRole="button"
+                      accessibilityState={{ selected: b.id === boardId }}
                       key={b.id}
                       onPress={() => {
                         setBoardId(b.id);

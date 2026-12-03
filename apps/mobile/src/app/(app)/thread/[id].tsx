@@ -318,7 +318,13 @@ export default function Thread() {
               {n(Math.max(t.reply_count, data.replyCount))} {Math.max(t.reply_count, data.replyCount) === 1 ? 'reply' : 'replies'}
             </T>
             {(['best', 'newest'] as const).map((s) => (
-              <Pressable accessibilityRole="button" key={s} onPress={() => setSort(s)} hitSlop={10}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: sort === s }}
+                key={s}
+                onPress={() => setSort(s)}
+                hitSlop={10}
+              >
                 <T size={14} w={sort === s ? 600 : 400} color={sort === s ? colors.accent700 : colors.neutral700}>
                   {s === 'best' ? 'Best' : 'Newest'}
                 </T>
