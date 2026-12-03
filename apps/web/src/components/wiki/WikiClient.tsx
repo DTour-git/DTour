@@ -105,6 +105,7 @@ export function EditForm({ articleId, body, slug }: { articleId: number; body: s
       ) : (
         <textarea
           className="input"
+          aria-label="Guide text (Markdown)"
           value={text}
           onChange={(e) => setText(e.target.value)}
           style={{ minHeight: 460, font: '400 15px/1.6 ui-monospace, Menlo, monospace' }}

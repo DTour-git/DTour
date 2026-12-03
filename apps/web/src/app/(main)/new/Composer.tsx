@@ -671,6 +671,7 @@ export function Composer({
                     {file.name} · file it under
                     <select
                       className="input"
+                      aria-label="Subject to file it under"
                       value={fileSubject}
                       onClick={(e) => e.stopPropagation()}
                       onChange={(e) => setFileSubject(e.target.value)}
@@ -765,7 +766,13 @@ export function Composer({
             </div>
             <div>
               <Label>Applications close</Label>
-              <input className="input" type="date" value={team.closes} onChange={(e) => setTeam({ ...team, closes: e.target.value })} />
+              <input
+                className="input"
+                type="date"
+                aria-label="Applications close"
+                value={team.closes}
+                onChange={(e) => setTeam({ ...team, closes: e.target.value })}
+              />
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
               <Label>Kind</Label>
@@ -850,6 +857,7 @@ export function Composer({
                 <input
                   className="input"
                   type="datetime-local"
+                  aria-label="Start date and time"
                   value={ev.starts}
                   onChange={(e) => setEv({ ...ev, starts: e.target.value })}
                 />
