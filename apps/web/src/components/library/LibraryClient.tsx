@@ -219,7 +219,13 @@ function UploadDialog({
         </div>
         <div>
           <div className="label-caps">Subject</div>
-          <select className="input" value={subject} onChange={(e) => setSubject(e.target.value)} style={{ height: 40 }}>
+          <select
+            className="input"
+            aria-label="Subject"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            style={{ height: 40 }}
+          >
             {subjects.map((s) => (
               <option key={s.code} value={s.code}>
                 {s.code} · {s.name}

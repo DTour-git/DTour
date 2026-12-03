@@ -233,7 +233,12 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
                   value={f.linkedin}
                   onChange={(e) => setF({ ...f, linkedin: e.target.value })}
                 />
-                <select className="input" value={f.semester} onChange={(e) => setF({ ...f, semester: Number(e.target.value) })}>
+                <select
+                  className="input"
+                  aria-label="Semester"
+                  value={f.semester}
+                  onChange={(e) => setF({ ...f, semester: Number(e.target.value) })}
+                >
                   {Array.from({ length: 8 }, (_, i) => (
                     <option key={i} value={i + 1}>
                       Semester {i + 1}
