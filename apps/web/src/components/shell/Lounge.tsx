@@ -357,6 +357,7 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
           }}
         >
           <input
+            className="bare"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={me ? `Message ${current?.short_label ?? current?.label ?? '#global'}` : 'Sign in to join the conversation'}
@@ -370,7 +371,6 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
               minWidth: 0,
               border: 0,
               background: 'transparent',
-              outline: 'none',
               font: '400 15px var(--font-body)',
               color: 'var(--color-text)',
             }}

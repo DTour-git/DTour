@@ -34,6 +34,7 @@ export function SubjectSearch() {
       >
         <Icon name="magnifying-glass" size={19} />
         <input
+          className="bare"
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -46,7 +47,6 @@ export function SubjectSearch() {
             minWidth: 0,
             border: 0,
             background: 'transparent',
-            outline: 'none',
             font: '400 15px var(--font-body)',
             color: 'var(--color-text)',
           }}

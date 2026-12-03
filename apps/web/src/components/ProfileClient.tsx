@@ -86,7 +86,7 @@ export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editab
             onBlur={add}
             placeholder="+ add skill"
             className="tag tag-outline"
-            style={{ width: 96, background: 'transparent', outline: 'none', fontFamily: 'var(--font-body)' }}
+            style={{ width: 96, background: 'transparent', fontFamily: 'var(--font-body)' }}
           />
         )}
       </div>
