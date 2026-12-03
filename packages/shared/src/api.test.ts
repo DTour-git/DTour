@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   DELETED_PERSON,
   atHandle,
+  boardPicker,
   getBoard,
   getThread,
   hotness,
@@ -162,7 +163,12 @@ describe('getThread', () => {
     const log: string[] = [];
     const selects: Record<string, string> = {};
     const list = ['replies', 'reply_votes', 'board_members'];
-    const data: Record<string, unknown> = { threads: thread, boards: [{ id: 'b1', parent_id: null }], library_items: [{ id: 3 }] };
+    const data: Record<string, unknown> = {
+      threads: thread,
+      boards: [{ id: 'b1', parent_id: null }],
+      library_items: [{ id: 3 }],
+      subjects: { branch_code: 'COE', semester: 3 },
+    };
     const from = (t: string) => {
       const q: Record<string, unknown> = { select: (s: string) => ((selects[t] = s), q) };
       for (const m of ['eq', 'neq', 'order', 'limit', 'maybeSingle']) q[m] = () => q;
@@ -191,22 +197,25 @@ describe('getThread', () => {
     const d = await getThread(sb, 1, 'u1');
     expect(starts(log)).toHaveLength(10);
     expect(log.slice(0, 10)).toEqual(starts(log));
-    expect(log.some((e) => /poll_options|library_items/.test(e))).toBe(false);
+    expect(log.some((e) => /poll_options|library_items|subjects/.test(e))).toBe(false);
     expect(selects.threads).toContain('poll_options(*)');
     expect(d?.poll).toBeNull();
     expect(d?.related).toEqual([]);
+    expect(d?.attachmentPlace).toBeNull();
     expect(d?.thread).not.toHaveProperty('poll_options');
   });
   it('takes poll options from the thread row and starts Related in Library before the other queries finish', async () => {
     const { sb, log } = fake(row('poll', { subject: 'CO201', library_item_id: 2 }));
     const d = await getThread(sb, 1, null);
     expect(starts(log)).toEqual(
-      ['threads', 'replies', 'boards', 'wiki_articles', 'lounge_messages', 'library_items'].map((t) => `start ${t}`),
+      ['threads', 'replies', 'boards', 'wiki_articles', 'lounge_messages', 'library_items', 'subjects'].map((t) => `start ${t}`),
     );
     expect(log.indexOf('end threads')).toBeLessThan(log.indexOf('start library_items'));
     expect(log.indexOf('start library_items')).toBeLessThan(log.indexOf('end replies'));
+    expect(log.indexOf('start subjects')).toBeLessThan(log.indexOf('end replies'));
     expect(d?.poll).toEqual([{ id: 5, label: 'Yes', sort: 0, votes: 2 }]);
     expect(d?.related).toEqual([{ id: 3 }]);
+    expect(d?.attachmentPlace).toEqual({ branch: 'COE', semester: 3 });
   });
 });
 
@@ -217,5 +226,39 @@ describe('deleted users', () => {
   });
   it('has an empty id, so nothing links to it or matches it as a real person', () => {
     expect(DELETED_PERSON.id).toBe('');
+  });
+});
+
+describe('boardPicker', () => {
+  const board = (id: string, name: string, parent_id: string | null, short_name: string | null = null) => ({
+    id,
+    slug: id,
+    name,
+    short_name,
+    parent_id,
+    category_id: 2,
+    verified_only: false,
+    rules: [],
+  });
+  const fake = (boards: unknown[]) => {
+    const data: Record<string, unknown> = { boards, board_categories: [{ id: 2, name: 'Padhai', tone: 'accent2' }] };
+    const from = (t: string) => {
+      const q: Record<string, unknown> = {};
+      for (const m of ['select', 'is', 'order']) q[m] = () => q;
+      q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: data[t], error: null }).then(ok);
+      return q;
+    };
+    return { from } as unknown as Parameters<typeof boardPicker>[0];
+  };
+  it("drops a parent the board's own name already starts with, as in the design", async () => {
+    const out = await boardPicker(
+      fake([board('acad', 'Academics', null), board('coe', 'COE', 'acad'), board('coe3', 'COE · 3rd semester', 'coe', 'COE · 3rd sem')]),
+    );
+    expect(out.find((b) => b.id === 'coe3')?.path).toEqual(['Padhai', 'Academics', 'COE · 3rd sem']);
+    expect(out.find((b) => b.id === 'coe')?.path).toEqual(['Padhai', 'Academics', 'COE']);
+  });
+  it('keeps a parent whose name is only a prefix of a word, not a label', async () => {
+    const out = await boardPicker(fake([board('it', 'IT', null), board('itx', 'ITX society', 'it')]));
+    expect(out.find((b) => b.id === 'itx')?.path).toEqual(['Padhai', 'IT', 'ITX society']);
   });
 });

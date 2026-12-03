@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { agoLong, getThread, n, sortReplies } from '@dtour/shared';
+import { agoLong, getThread, libraryPath, n, sortReplies } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { NOINDEX, preview } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
@@ -131,7 +131,10 @@ export default async function ThreadPage({
                     {t.attachment.subject && (
                       <>
                         {' '}
-                        · also in <Link href={`/library/subject/${t.attachment.subject}`}>Library › {t.attachment.subject}</Link>
+                        · also in{' '}
+                        <Link href={`/library/subject/${t.attachment.subject}`}>
+                          {libraryPath(t.attachment.subject, d.attachmentPlace)}
+                        </Link>
                       </>
                     )}
                   </div>

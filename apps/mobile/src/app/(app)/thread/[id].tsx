@@ -10,6 +10,7 @@ import {
   editReply,
   editThread,
   getThread,
+  libraryPath,
   n,
   postReply,
   setSaved,
@@ -261,7 +262,7 @@ export default function Thread() {
                 </T>
                 {t.attachment.subject && (
                   <T size={12} color={colors.neutral700}>
-                    Library › {t.attachment.subject}
+                    {libraryPath(t.attachment.subject, data.attachmentPlace)}
                   </T>
                 )}
               </View>

@@ -217,3 +217,8 @@ export function suspensionText(s: { reason: string; ends_at: string | null }): s
   const until = s.ends_at ? ` until ${shortDate(s.ends_at)}, ${clock(s.ends_at, false)} IST` : '';
   return `You’re suspended from writing${until}. Reason: ${s.reason}`;
 }
+
+/** Where a thread's attached file lives in the Library: "Library › COE › Sem 3", or "Library › CO201" if the subject is unknown. */
+export function libraryPath(subject: string, place: { branch: string; semester: number } | null): string {
+  return place ? `Library › ${place.branch} › Sem ${place.semester}` : `Library › ${subject}`;
+}
