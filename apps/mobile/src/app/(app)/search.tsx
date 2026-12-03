@@ -80,6 +80,7 @@ export default function Search() {
           {SCOPES.map((s) => (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ selected: scope === s }}
               key={s}
               onPress={() => setScope(s)}
               style={{
