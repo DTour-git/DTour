@@ -184,7 +184,8 @@ export function IconBtn({
   onPress?: () => void;
   color?: string;
   size?: number;
-  label?: string;
+  /** What a screen reader says, e.g. "Search". Required: an icon's file name is not a label. */
+  label: string;
   weight?: 'duotone' | 'fill';
 }) {
   return (
@@ -192,7 +193,7 @@ export function IconBtn({
       onPress={onPress}
       hitSlop={4}
       accessibilityRole="button"
-      accessibilityLabel={label ?? name}
+      accessibilityLabel={label}
       style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
     >
       <Icon name={name} size={size} color={color} weight={weight} />
@@ -220,7 +221,7 @@ export function AppBar({
       {back && (
         <IconBtn
           name={close ? 'x' : 'caret-left'}
-          label="Back"
+          label={close ? 'Close' : 'Back'}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         />
       )}

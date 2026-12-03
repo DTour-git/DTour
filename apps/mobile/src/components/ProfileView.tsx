@@ -162,7 +162,10 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
           </View>
         </View>
       ) : (
-        <AppBar title={`@${p.handle}`} right={mine ? <IconBtn name="pencil-simple-line" onPress={() => setEditing(true)} /> : undefined} />
+        <AppBar
+          title={`@${p.handle}`}
+          right={mine ? <IconBtn name="pencil-simple-line" label="Edit profile" onPress={() => setEditing(true)} /> : undefined}
+        />
       )}
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
