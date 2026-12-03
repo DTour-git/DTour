@@ -155,6 +155,7 @@ export function ReplyComposer({
       <div style={{ display: 'flex', gap: 12 }}>
         {me && <Avatar person={me} size={30} />}
         <textarea
+          className="bare"
           autoFocus
           value={body}
           onChange={(e) => setBody(e.target.value)}
@@ -167,7 +168,6 @@ export function ReplyComposer({
             flex: 1,
             border: 0,
             background: 'transparent',
-            outline: 'none',
             resize: 'vertical',
             font: '400 16px/1.6 var(--font-body)',
             color: 'var(--color-text)',
@@ -319,6 +319,7 @@ export function ReplyItem({
         {editing !== null ? (
           <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '10px 12px', marginTop: 6, maxWidth: 640 }}>
             <textarea
+              className="bare"
               autoFocus
               value={editing}
               onChange={(e) => setEditing(e.target.value)}
@@ -332,7 +333,6 @@ export function ReplyItem({
                 width: '100%',
                 border: 0,
                 background: 'transparent',
-                outline: 'none',
                 resize: 'vertical',
                 font: '400 16px/1.6 var(--font-body)',
                 color: 'var(--color-text)',

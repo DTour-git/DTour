@@ -524,3 +524,13 @@ select {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A borderless field drawn inside its own box (Lounge composer, reply box, tag field, search):
+   the focus ring goes on the box, so keyboard users still see where they are. */
+.bare:focus-visible {
+  outline: none;
+}
+:has(> .bare:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

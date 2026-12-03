@@ -561,7 +561,6 @@ export function Composer({
               padding: '6px 0 12px',
               font: '600 30px/1.2 var(--font-heading)',
               color: 'var(--color-text)',
-              outline: 'none',
             }}
           />
           <div
@@ -980,6 +979,7 @@ export function Composer({
                 </button>
               ))}
               <input
+                className="bare"
                 id="post-tags"
                 value={tagDraft}
                 onChange={(e) => setTagDraft(e.target.value)}
@@ -996,7 +996,6 @@ export function Composer({
                   minWidth: 120,
                   border: 0,
                   background: 'transparent',
-                  outline: 'none',
                   font: '400 14px var(--font-body)',
                   color: 'var(--color-text)',
                 }}

@@ -74,6 +74,7 @@ export function OnboardingForm({ profile, email, branches }: { profile: ProfileR
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderBottom: '2px solid var(--color-text)', paddingBottom: 8 }}>
           <span style={{ font: '600 26px var(--font-heading)', color: 'var(--color-neutral-600)' }}>@</span>
           <input
+            className="bare"
             id="handle"
             value={handle}
             onChange={(e) => setHandle(e.target.value.toLowerCase())}
@@ -83,7 +84,6 @@ export function OnboardingForm({ profile, email, branches }: { profile: ProfileR
               flex: 1,
               border: 0,
               background: 'transparent',
-              outline: 'none',
               font: '600 26px var(--font-heading)',
               color: 'var(--color-text)',
             }}

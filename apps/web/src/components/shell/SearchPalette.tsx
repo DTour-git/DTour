@@ -113,6 +113,7 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
         >
           <span style={{ font: '600 26px/1 var(--font-heading)', color: 'var(--color-accent-2)' }}>›</span>
           <input
+            className="bare"
             ref={input}
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -124,7 +125,6 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
               minWidth: 0,
               border: 'none',
               background: 'transparent',
-              outline: 'none',
               font: '400 20px var(--font-body)',
               color: 'var(--color-text)',
             }}
