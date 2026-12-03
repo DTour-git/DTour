@@ -39,6 +39,7 @@ export default function Library() {
             {data ? `${n(data.totals.notes)} notes · ${n(data.totals.pyqs)} PYQs · ${n(data.totals.labs)} lab files` : ' '}
           </T>
           <Pressable
+            accessibilityRole="link"
             onPress={() => router.push({ pathname: '/search', params: { q: 'lib:' } })}
             style={{
               flexDirection: 'row',
@@ -67,6 +68,7 @@ export default function Library() {
             const d = s.exam_on ? daysUntil(s.exam_on) : null;
             return (
               <Pressable
+                accessibilityRole="link"
                 key={s.code}
                 onPress={() => router.push(`/library/${s.code}`)}
                 style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 }, rowRule]}
@@ -98,6 +100,7 @@ export default function Library() {
                 Most downloaded this week
               </T>
               <Pressable
+                accessibilityRole="link"
                 onPress={() => router.push(`/library/${top.subject_code}`)}
                 style={{ padding: 15, borderRadius: 2, backgroundColor: colors.surface, gap: 10 }}
               >

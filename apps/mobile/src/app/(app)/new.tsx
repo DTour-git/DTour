@@ -373,6 +373,7 @@ function Composer({ me }: { me: ProfileRow }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
           {TYPES.map(([k, l]) => (
             <Pressable
+              accessibilityRole="button"
               key={k}
               onPress={() => setType(k)}
               style={{
@@ -413,6 +414,7 @@ function Composer({ me }: { me: ProfileRow }) {
           {!editing && (type === 'thread' || type === 'question' || type === 'poll') && (
             <>
               <Pressable
+                accessibilityRole="button"
                 onPress={() => setPicking(!picking)}
                 style={{
                   flexDirection: 'row',
@@ -446,6 +448,7 @@ function Composer({ me }: { me: ProfileRow }) {
                   .filter((b) => !b.verified_only || data.societies.some((s) => s.verified))
                   .map((b) => (
                     <Pressable
+                      accessibilityRole="button"
                       key={b.id}
                       onPress={() => {
                         setBoardId(b.id);
@@ -490,6 +493,7 @@ function Composer({ me }: { me: ProfileRow }) {
           </T>
           {sim && !editing && (
             <Pressable
+              accessibilityRole="link"
               onPress={() => router.push(appRoute(sim.route))}
               style={{ marginTop: 12, paddingVertical: 14, paddingHorizontal: 16, backgroundColor: colors.accent100, borderRadius: 2 }}
             >
@@ -516,7 +520,7 @@ function Composer({ me }: { me: ProfileRow }) {
                   style={input}
                 />
               ))}
-              <Pressable onPress={() => setOpts([...opts, ''])}>
+              <Pressable accessibilityRole="button" onPress={() => setOpts([...opts, ''])}>
                 <T size={14} w={600} color={colors.accent700}>
                   + Add option
                 </T>
@@ -636,6 +640,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 />
               )}
               <Pressable
+                accessibilityRole="button"
                 onPress={async () => {
                   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
                   if (!result.canceled) setPoster(result.assets[0] ?? null);
@@ -665,6 +670,7 @@ function Composer({ me }: { me: ProfileRow }) {
           )}
           {type === 'article' && !editing && (
             <Pressable
+              accessibilityRole="button"
               onPress={async () => {
                 const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
                 if (!result.canceled) setCover(result.assets[0] ?? null);
@@ -738,7 +744,7 @@ function Composer({ me }: { me: ProfileRow }) {
                   <Pill key={kind} label={label} active={fileKind === kind} onPress={() => setFileKind(kind)} />
                 ))}
               </View>
-              <Pressable onPress={() => setFile(null)}>
+              <Pressable accessibilityRole="button" onPress={() => setFile(null)}>
                 <T size={13} color={colors.accent2_700}>
                   Remove attachment
                 </T>

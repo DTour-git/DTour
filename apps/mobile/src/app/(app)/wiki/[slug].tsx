@@ -80,6 +80,7 @@ export default function Article() {
         {toc.length > 0 && (
           <View style={{ marginTop: 16, backgroundColor: colors.surface, borderRadius: 2 }}>
             <Pressable
+              accessibilityRole="button"
               onPress={() => setTocOpen(!tocOpen)}
               style={{ height: 44, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
             >
@@ -96,6 +97,7 @@ export default function Article() {
             {tocOpen &&
               toc.map((h) => (
                 <Pressable
+                  accessibilityRole="button"
                   key={h.id}
                   onPress={() => {
                     setTocOpen(false);
@@ -136,7 +138,11 @@ export default function Article() {
           borderTopColor: colors.divider,
         }}
       >
-        <Pressable onPress={useful} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 44, paddingHorizontal: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={useful}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 44, paddingHorizontal: 12 }}
+        >
           <Icon name="thumbs-up" size={20} color={colors.accent700} weight={data.myFeedback ? 'fill' : 'duotone'} />
           <T size={14} w={600} color={colors.accent700}>
             {n(a.useful_count)}

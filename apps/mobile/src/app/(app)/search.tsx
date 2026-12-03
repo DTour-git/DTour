@@ -61,7 +61,11 @@ export default function Search() {
         <T size={12.5} color={colors.neutral700}>
           {res.length}/{total}
         </T>
-        <Pressable onPress={() => router.back()} style={{ height: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          style={{ height: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+        >
           <T size={14} w={600} color={colors.accent700}>
             Cancel
           </T>
@@ -75,6 +79,7 @@ export default function Search() {
         >
           {SCOPES.map((s) => (
             <Pressable
+              accessibilityRole="button"
               key={s}
               onPress={() => setScope(s)}
               style={{
@@ -94,6 +99,7 @@ export default function Search() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 6 }}>
         {res.map((r, i) => (
           <Pressable
+            accessibilityRole="button"
             key={r.route + r.title}
             onPress={() => open(r)}
             style={{

@@ -131,6 +131,7 @@ function Row({
 }) {
   return (
     <Pressable
+      accessibilityRole="link"
       onPress={onPress}
       style={({ pressed }) => [
         { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, opacity: pressed ? 0.7 : 1 },

@@ -73,6 +73,7 @@ export function UploadSheet({
           Upload to the Library
         </T>
         <Pressable
+          accessibilityRole="button"
           onPress={pick}
           style={{
             flexDirection: 'row',

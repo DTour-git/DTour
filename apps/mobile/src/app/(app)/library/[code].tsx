@@ -93,6 +93,7 @@ export default function SubjectFiles() {
               )}
             </View>
             <Pressable
+              accessibilityRole="button"
               onPress={() => download(it.id)}
               accessibilityLabel={`Download ${it.title}`}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
@@ -162,7 +163,12 @@ export default function SubjectFiles() {
                 </T>
               </View>
               {data.threads.map((t) => (
-                <Pressable key={t.id} onPress={() => router.push(`/thread/${t.id}`)} style={[{ paddingVertical: 12 }, rowRule]}>
+                <Pressable
+                  accessibilityRole="link"
+                  key={t.id}
+                  onPress={() => router.push(`/thread/${t.id}`)}
+                  style={[{ paddingVertical: 12 }, rowRule]}
+                >
                   <T size={15.5} w={600} lh={1.3}>
                     {t.title}
                   </T>
@@ -176,6 +182,7 @@ export default function SubjectFiles() {
         </View>
       </ScrollView>
       <Pressable
+        accessibilityRole="button"
         onPress={() => requireMe() && setUploading(true)}
         style={{
           position: 'absolute',

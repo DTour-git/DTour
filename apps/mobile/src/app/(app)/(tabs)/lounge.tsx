@@ -226,6 +226,7 @@ export default function Lounge() {
         >
           {rooms?.map((r) => (
             <Pressable
+              accessibilityRole="button"
               key={r.slug}
               onPress={() => setRoom(r.slug)}
               style={{
@@ -248,6 +249,7 @@ export default function Lounge() {
       </View>
       {current?.pinned_text && (
         <Pressable
+          accessibilityRole="link"
           onPress={() => current.pinned_thread_id && router.push(`/thread/${current.pinned_thread_id}`)}
           style={{
             marginTop: 12,
@@ -286,6 +288,7 @@ export default function Lounge() {
           ListHeaderComponent={
             hasOlder ? (
               <Pressable
+                accessibilityRole="button"
                 onPress={async () => {
                   const first = msgs.find((x) => x.id > 0);
                   if (!first) return;
@@ -338,6 +341,7 @@ export default function Lounge() {
                 <MentionText text={m.body} size={15} lh={1.45} />
                 {m.promoted && (
                   <Pressable
+                    accessibilityRole="link"
                     onPress={() => router.push(`/thread/${m.promoted!.id}`)}
                     style={{
                       marginTop: 8,
@@ -389,6 +393,7 @@ export default function Lounge() {
             }}
           />
           <Pressable
+            accessibilityRole="button"
             onPress={send}
             accessibilityLabel="Send"
             style={{

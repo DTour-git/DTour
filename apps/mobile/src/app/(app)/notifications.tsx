@@ -36,6 +36,7 @@ export default function Notifications() {
         }
         renderItem={({ item: n }) => (
           <Pressable
+            accessibilityRole="link"
             onPress={() => router.push(appRoute(n.route))}
             style={[
               {

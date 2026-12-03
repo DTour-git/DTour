@@ -231,6 +231,7 @@ export default function Thread() {
             {t.title}
           </T>
           <Pressable
+            accessibilityRole="link"
             disabled={!t.author.id}
             onPress={() => router.push(`/u/${t.author.handle}`)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
@@ -252,6 +253,7 @@ export default function Thread() {
           {data.poll && <Poll threadId={t.id} options={data.poll} mine={data.myPollOption} />}
           {t.attachment && (
             <Pressable
+              accessibilityRole="link"
               onPress={() => t.attachment?.subject && router.push(`/library/${t.attachment.subject}`)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: colors.surface, borderRadius: 2 }}
             >
@@ -316,7 +318,7 @@ export default function Thread() {
               {n(Math.max(t.reply_count, data.replyCount))} {Math.max(t.reply_count, data.replyCount) === 1 ? 'reply' : 'replies'}
             </T>
             {(['best', 'newest'] as const).map((s) => (
-              <Pressable key={s} onPress={() => setSort(s)} hitSlop={10}>
+              <Pressable accessibilityRole="button" key={s} onPress={() => setSort(s)} hitSlop={10}>
                 <T size={14} w={sort === s ? 600 : 400} color={sort === s ? colors.accent700 : colors.neutral700}>
                   {s === 'best' ? 'Best' : 'Newest'}
                 </T>
@@ -346,7 +348,11 @@ export default function Thread() {
         </ScrollView>
         <View style={{ borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 10, paddingHorizontal: 16, paddingBottom: 30 }}>
           {replyTo && (
-            <Pressable onPress={() => setReplyTo(null)} style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setReplyTo(null)}
+              style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}
+            >
               <T size={12.5} color={colors.neutral700}>
                 Replying to {atHandle(replyTo.author)} ·
               </T>
@@ -380,6 +386,7 @@ export default function Thread() {
               }}
             />
             <Pressable
+              accessibilityRole="button"
               onPress={send}
               accessibilityLabel="Send reply"
               style={{
@@ -464,7 +471,11 @@ function Reply({
   );
   const actions = deleted ? null : (
     <View style={{ flexDirection: 'row', gap: 4, marginTop: 2, marginLeft: -10 }}>
-      <Pressable onPress={vote} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 10 }}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={vote}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 10 }}
+      >
         <Icon
           name="arrow-fat-up"
           size={16}
@@ -475,13 +486,18 @@ function Reply({
           {s}
         </T>
       </Pressable>
-      <Pressable onPress={() => onReply(r)} style={{ height: 36, paddingHorizontal: 10, justifyContent: 'center' }}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onReply(r)}
+        style={{ height: 36, paddingHorizontal: 10, justifyContent: 'center' }}
+      >
         <T size={12.5} color={colors.neutral700}>
           Reply
         </T>
       </Pressable>
       {isOp && !nested && (r.author.id !== opId || accepted) && (
         <Pressable
+          accessibilityRole="button"
           onPress={async () => {
             await acceptReply(supabase, threadId, accepted ? null : r.id);
             onChange();
@@ -494,6 +510,7 @@ function Reply({
         </Pressable>
       )}
       <Pressable
+        accessibilityRole="button"
         onPress={() => onMore(r)}
         accessibilityLabel="More actions"
         style={{ height: 36, width: 40, alignItems: 'center', justifyContent: 'center' }}
@@ -582,6 +599,7 @@ function Poll({
         const pct = total ? Math.round((o.votes / total) * 100) : 0;
         return (
           <Pressable
+            accessibilityRole="button"
             key={o.id}
             onPress={() => pick(o.id)}
             style={{

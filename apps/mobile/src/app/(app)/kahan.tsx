@@ -61,7 +61,7 @@ export default function Kahan() {
   };
   const removeLink = (id: number, authorId: string | null) =>
     canRemove(authorId) ? (
-      <Pressable onPress={() => removePlace(id, authorId)} hitSlop={8} style={{ marginTop: 4 }}>
+      <Pressable accessibilityRole="button" onPress={() => removePlace(id, authorId)} hitSlop={8} style={{ marginTop: 4 }}>
         <T size={12.5} w={600} color={colors.neutral700}>
           {me?.id === authorId ? 'Delete' : 'Remove'}
         </T>
@@ -144,6 +144,7 @@ export default function Kahan() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
         <Pressable
+          accessibilityRole="button"
           onPress={() => {
             if (requireMe()) setAdding(true);
           }}
@@ -185,7 +186,12 @@ export default function Kahan() {
                     <T size={13} w={600}>
                       {p.price_label === 'included' ? 'incl.' : p.price_label}
                     </T>
-                    <Pressable onPress={() => heart(p.id)} hitSlop={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => heart(p.id)}
+                      hitSlop={12}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
+                    >
                       <Icon name="heart" size={14} color={colors.accent700} weight={data.myHearts.has(p.id) ? 'fill' : 'duotone'} />
                       <T size={13} color={colors.accent700}>
                         {k(p.hearts)}
@@ -323,6 +329,7 @@ export default function Kahan() {
               style={formInput}
             />
             <Pressable
+              accessibilityRole="button"
               onPress={async () => {
                 const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
                 if (!result.canceled) setPhoto(result.assets[0] ?? null);

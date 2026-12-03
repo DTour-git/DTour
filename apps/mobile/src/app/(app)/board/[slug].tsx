@@ -57,6 +57,7 @@ export default function Board() {
         ) : null}
         {data?.threads.map((t) => (
           <Pressable
+            accessibilityRole="link"
             key={t.id}
             onPress={() => router.push(`/thread/${t.id}`)}
             style={[{ flexDirection: 'row', gap: 14, paddingVertical: 14 }, rowRule]}
