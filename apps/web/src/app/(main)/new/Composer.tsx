@@ -46,7 +46,15 @@ const FORMATS: [string, string, string, string][] = [
   ['list-bullets', '\n- ', '', 'item'],
   ['function', '$', '$', 'x^2'],
 ];
-const Label = ({ children }: { children: React.ReactNode }) => <div className="label-caps">{children}</div>;
+/** Section caption. With htmlFor it's a real <label>, so the field it names gets that name in assistive tech. */
+const Label = ({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) =>
+  htmlFor ? (
+    <label htmlFor={htmlFor} className="label-caps" style={{ display: 'block' }}>
+      {children}
+    </label>
+  ) : (
+    <div className="label-caps">{children}</div>
+  );
 
 type Draft = Database['public']['Tables']['drafts']['Row'];
 
@@ -565,7 +573,7 @@ export function Composer({
         </div>
 
         <div style={{ marginTop: 28 }}>
-          <Label>Body</Label>
+          <Label htmlFor="post-body">Body</Label>
           <div
             style={{
               display: 'flex',
@@ -605,6 +613,7 @@ export function Composer({
             </div>
           ) : (
             <textarea
+              id="post-body"
               ref={body}
               className="input"
               value={text}
@@ -756,8 +765,9 @@ export function Composer({
         {type === 'team' && (
           <div className="grid-2" style={{ marginTop: 28, gap: 20 }}>
             <div>
-              <Label>Event / hackathon</Label>
+              <Label htmlFor="team-event">Event / hackathon</Label>
               <input
+                id="team-event"
                 className="input"
                 placeholder="Smart India Hackathon 2026"
                 value={team.event}
@@ -765,11 +775,11 @@ export function Composer({
               />
             </div>
             <div>
-              <Label>Applications close</Label>
+              <Label htmlFor="team-closes">Applications close</Label>
               <input
+                id="team-closes"
                 className="input"
                 type="date"
-                aria-label="Applications close"
                 value={team.closes}
                 onChange={(e) => setTeam({ ...team, closes: e.target.value })}
               />
@@ -839,8 +849,9 @@ export function Composer({
               </div>
             </div>
             <div>
-              <Label>When</Label>
+              <Label htmlFor="event-when">When</Label>
               <input
+                id="event-when"
                 className="input"
                 placeholder="Fri 23 Oct · 5:00 pm"
                 value={ev.when}
@@ -848,16 +859,22 @@ export function Composer({
               />
             </div>
             <div>
-              <Label>Where</Label>
-              <input className="input" placeholder="SPS-12" value={ev.where} onChange={(e) => setEv({ ...ev, where: e.target.value })} />
+              <Label htmlFor="event-where">Where</Label>
+              <input
+                id="event-where"
+                className="input"
+                placeholder="SPS-12"
+                value={ev.where}
+                onChange={(e) => setEv({ ...ev, where: e.target.value })}
+              />
             </div>
             {ev.kind !== 'recruiting' && (
               <div style={{ gridColumn: '1 / -1' }}>
-                <Label>Start date and time (for reminders)</Label>
+                <Label htmlFor="event-starts">Start date and time (for reminders)</Label>
                 <input
+                  id="event-starts"
                   className="input"
                   type="datetime-local"
-                  aria-label="Start date and time"
                   value={ev.starts}
                   onChange={(e) => setEv({ ...ev, starts: e.target.value })}
                 />
@@ -865,8 +882,9 @@ export function Composer({
             )}
             {ev.kind === 'recruiting' && (
               <div style={{ gridColumn: '1 / -1' }}>
-                <Label>Application link</Label>
+                <Label htmlFor="event-apply-url">Application link</Label>
                 <input
+                  id="event-apply-url"
                   className="input"
                   type="url"
                   placeholder="https://…"
@@ -938,7 +956,7 @@ export function Composer({
 
         {(type === 'thread' || type === 'question' || type === 'poll') && (
           <div style={{ marginTop: 28 }}>
-            <Label>Tags</Label>
+            <Label htmlFor="post-tags">Tags</Label>
             <div
               style={{
                 display: 'flex',
@@ -962,6 +980,7 @@ export function Composer({
                 </button>
               ))}
               <input
+                id="post-tags"
                 value={tagDraft}
                 onChange={(e) => setTagDraft(e.target.value)}
                 onKeyDown={(e) => {
