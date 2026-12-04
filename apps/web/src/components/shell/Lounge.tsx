@@ -22,6 +22,7 @@ import { Seal } from '../ui';
 import { OnlineCount, useShell } from './Shell';
 import { Dialog, ReportDialog, linkBtn } from '../Manage';
 import { MentionText } from '../Markdown';
+import { useDialog } from '@/lib/useDialog';
 
 export interface Room {
   slug: string;
@@ -31,9 +32,18 @@ export interface Room {
 
 export function Lounge({ rooms }: { rooms: Room[] }) {
   const { loungeOpen, setLoungeOpen } = useShell();
+  const fab = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(loungeOpen);
+  // The button that opened the drawer is gone while it's open, so the drawer can't
+  // hand focus back to it: put it on the new button if focus was lost on closing.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (wasOpen.current && !loungeOpen && (!active || active === document.body)) fab.current?.focus();
+    wasOpen.current = loungeOpen;
+  }, [loungeOpen]);
   if (!loungeOpen) {
     return (
-      <button className="btn btn-primary elev-md lounge-fab" onClick={() => setLoungeOpen(true)}>
+      <button ref={fab} className="btn btn-primary elev-md lounge-fab" onClick={() => setLoungeOpen(true)}>
         <Icon name="chats-circle" size={20} />
         Lounge · <OnlineCount /> online
       </button>
@@ -122,13 +132,8 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
     setHasOlder(older.length >= 60);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // Not modal: the page beside the drawer stays usable, so Tab isn't trapped.
+  const { dialogProps } = useDialog(onClose, { modal: false, label: 'Lounge' });
 
   const send = async () => {
     const me = requireMe();
@@ -188,7 +193,7 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
   };
 
   return (
-    <aside className="drawer" aria-label="Lounge">
+    <aside className="drawer" {...dialogProps}>
       <div style={{ padding: '22px 22px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <h4 style={{ margin: 0 }}>Lounge</h4>

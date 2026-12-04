@@ -8,6 +8,7 @@ import { useHandleCheck } from '@/lib/useHandleCheck';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from './Icon';
 import { useShell } from './shell/Shell';
+import { Dialog } from './Manage';
 
 export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editable: boolean }) {
   const router = useRouter();
@@ -175,161 +176,160 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
         Edit profile
       </button>
       {open && (
-        <div className="dialog-backdrop" onClick={closeSettings} style={{ zIndex: 40 }}>
-          <div className="dialog" onClick={(e) => e.stopPropagation()} style={{ background: 'var(--color-bg)' }}>
-            {open === 'edit' ? (
-              <>
-                <div className="dialog-title">Edit profile</div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ font: '600 17px var(--font-heading)', color: 'var(--color-neutral-600)' }}>@</span>
-                  <input
-                    className="input"
-                    aria-label="Handle"
-                    value={handle}
-                    maxLength={24}
-                    autoComplete="off"
-                    disabled={!!locked}
-                    onChange={(e) => setHandle(e.target.value.toLowerCase())}
-                    style={{ flex: 1 }}
-                  />
-                </label>
-                {locked ? (
-                  <div className="dialog-body" style={{ marginTop: -6 }}>
-                    You can change your handle again on {locked.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.
+        <Dialog
+          title={open === 'edit' ? 'Edit profile' : confirmDelete ? 'Delete your account?' : 'Settings'}
+          onClose={closeSettings}
+          width="min(440px, 100%)"
+          zIndex={40}
+        >
+          {open === 'edit' ? (
+            <>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ font: '600 17px var(--font-heading)', color: 'var(--color-neutral-600)' }}>@</span>
+                <input
+                  className="input"
+                  aria-label="Handle"
+                  value={handle}
+                  maxLength={24}
+                  autoComplete="off"
+                  disabled={!!locked}
+                  onChange={(e) => setHandle(e.target.value.toLowerCase())}
+                  style={{ flex: 1 }}
+                />
+              </label>
+              {locked ? (
+                <div className="dialog-body" style={{ marginTop: -6 }}>
+                  You can change your handle again on {locked.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.
+                </div>
+              ) : (
+                <>
+                  <div style={{ marginTop: -10 }}>
+                    <HandleHint check={check} />
                   </div>
-                ) : (
-                  <>
-                    <div style={{ marginTop: -10 }}>
-                      <HandleHint check={check} />
+                  {check.status !== 'unchanged' && (
+                    <div className="dialog-body" style={{ marginTop: -6 }}>
+                      Posts that mention @{profile.handle} will update to @{check.handle || '…'}, and old links to your profile keep working
+                      for 30 days. You can change it again after 7 days.
                     </div>
-                    {check.status !== 'unchanged' && (
-                      <div className="dialog-body" style={{ marginTop: -6 }}>
-                        Posts that mention @{profile.handle} will update to @{check.handle || '…'}, and old links to your profile keep
-                        working for 30 days. You can change it again after 7 days.
-                      </div>
-                    )}
-                  </>
-                )}
-                <textarea
-                  className="input"
-                  placeholder="Bio"
-                  value={f.bio}
-                  maxLength={200}
-                  onChange={(e) => setF({ ...f, bio: e.target.value })}
-                  style={{ minHeight: 70 }}
-                />
-                <input
-                  className="input"
-                  placeholder="Hostel — e.g. Hostel H-4"
-                  value={f.hostel}
-                  onChange={(e) => setF({ ...f, hostel: e.target.value })}
-                />
-                <input
-                  className="input"
-                  placeholder="GitHub username"
-                  value={f.github}
-                  onChange={(e) => setF({ ...f, github: e.target.value })}
-                />
-                <input
-                  className="input"
-                  placeholder="LinkedIn username"
-                  value={f.linkedin}
-                  onChange={(e) => setF({ ...f, linkedin: e.target.value })}
-                />
-                <select
-                  className="input"
-                  aria-label="Semester"
-                  value={f.semester}
-                  onChange={(e) => setF({ ...f, semester: Number(e.target.value) })}
+                  )}
+                </>
+              )}
+              <textarea
+                className="input"
+                placeholder="Bio"
+                value={f.bio}
+                maxLength={200}
+                onChange={(e) => setF({ ...f, bio: e.target.value })}
+                style={{ minHeight: 70 }}
+              />
+              <input
+                className="input"
+                placeholder="Hostel — e.g. Hostel H-4"
+                value={f.hostel}
+                onChange={(e) => setF({ ...f, hostel: e.target.value })}
+              />
+              <input
+                className="input"
+                placeholder="GitHub username"
+                value={f.github}
+                onChange={(e) => setF({ ...f, github: e.target.value })}
+              />
+              <input
+                className="input"
+                placeholder="LinkedIn username"
+                value={f.linkedin}
+                onChange={(e) => setF({ ...f, linkedin: e.target.value })}
+              />
+              <select
+                className="input"
+                aria-label="Semester"
+                value={f.semester}
+                onChange={(e) => setF({ ...f, semester: Number(e.target.value) })}
+              >
+                {Array.from({ length: 8 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    Semester {i + 1}
+                  </option>
+                ))}
+              </select>
+              {error && (
+                <div role="alert" style={{ fontSize: 14, color: 'var(--color-accent-2-700)' }}>
+                  {error}
+                </div>
+              )}
+              <div className="dialog-actions">
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => {
+                    setOpen(null);
+                    setError(null);
+                    setHandle(profile.handle);
+                  }}
                 >
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <option key={i} value={i + 1}>
-                      Semester {i + 1}
-                    </option>
-                  ))}
-                </select>
-                {error && (
-                  <div role="alert" style={{ fontSize: 14, color: 'var(--color-accent-2-700)' }}>
-                    {error}
-                  </div>
-                )}
-                <div className="dialog-actions">
-                  <button
-                    className="btn btn-ghost"
-                    onClick={() => {
-                      setOpen(null);
-                      setError(null);
-                      setHandle(profile.handle);
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button className="btn btn-primary" onClick={save} disabled={!check.ok}>
-                    Save
-                  </button>
+                  Cancel
+                </button>
+                <button className="btn btn-primary" onClick={save} disabled={!check.ok}>
+                  Save
+                </button>
+              </div>
+            </>
+          ) : confirmDelete ? (
+            <>
+              <div className="dialog-body">
+                This cannot be undone. <b>Removed:</b> your profile, handle, karma, badges, votes, saves, drafts, notifications, team
+                memberships and phone alerts, and any images you uploaded that nothing on DTour still shows.
+                <br />
+                <b>Stays:</b> your threads, replies, Lounge messages and wiki edits, shown as &ldquo;[deleted user]&rdquo;, the images that
+                posts, guides, places and society posts still show, and anything you uploaded to the library. Your handle becomes available
+                to others.
+                <br />
+                <b>If you&rsquo;re suspended:</b> the suspension is kept with your email address, and applies again if you sign up with it.
+              </div>
+              {error && (
+                <div role="alert" style={{ fontSize: 14, color: 'var(--color-accent-2-700)' }}>
+                  {error}
                 </div>
-              </>
-            ) : confirmDelete ? (
-              <>
-                <div className="dialog-title">Delete your account?</div>
-                <div className="dialog-body">
-                  This cannot be undone. <b>Removed:</b> your profile, handle, karma, badges, votes, saves, drafts, notifications, team
-                  memberships and phone alerts, and any images you uploaded that nothing on DTour still shows.
-                  <br />
-                  <b>Stays:</b> your threads, replies, Lounge messages and wiki edits, shown as &ldquo;[deleted user]&rdquo;, the images
-                  that posts, guides, places and society posts still show, and anything you uploaded to the library. Your handle becomes
-                  available to others.
-                  <br />
-                  <b>If you&rsquo;re suspended:</b> the suspension is kept with your email address, and applies again if you sign up with
-                  it.
+              )}
+              <div className="dialog-actions">
+                <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)} disabled={busy}>
+                  Keep my account
+                </button>
+                <button className="btn btn-secondary" onClick={deleteAccount} disabled={busy}>
+                  <Icon name="trash" size={17} />
+                  Delete account
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="dialog-body">Signed in to DTour with your DTU account.</div>
+              {error && (
+                <div role="alert" style={{ fontSize: 14, color: 'var(--color-accent-2-700)' }}>
+                  {error}
                 </div>
-                {error && (
-                  <div role="alert" style={{ fontSize: 14, color: 'var(--color-accent-2-700)' }}>
-                    {error}
-                  </div>
-                )}
-                <div className="dialog-actions">
-                  <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)} disabled={busy}>
-                    Keep my account
-                  </button>
-                  <button className="btn btn-secondary" onClick={deleteAccount} disabled={busy}>
-                    <Icon name="trash" size={17} />
-                    Delete account
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="dialog-title">Settings</div>
-                <div className="dialog-body">Signed in to DTour with your DTU account.</div>
-                {error && (
-                  <div role="alert" style={{ fontSize: 14, color: 'var(--color-accent-2-700)' }}>
-                    {error}
-                  </div>
-                )}
-                <div className="dialog-actions" style={{ justifyContent: 'flex-start' }}>
-                  <button className="btn btn-ghost" onClick={download}>
-                    <Icon name="download-simple" size={17} />
-                    Download my data
-                  </button>
-                  <button className="btn btn-ghost" onClick={() => setConfirmDelete(true)}>
-                    <Icon name="trash" size={17} />
-                    Delete account
-                  </button>
-                </div>
-                <form action="/auth/signout" method="post" className="dialog-actions">
-                  <button type="button" className="btn btn-ghost" onClick={closeSettings}>
-                    Close
-                  </button>
-                  <button className="btn btn-secondary">
-                    <Icon name="sign-out" size={17} />
-                    Sign out
-                  </button>
-                </form>
-              </>
-            )}
-          </div>
-        </div>
+              )}
+              <div className="dialog-actions" style={{ justifyContent: 'flex-start' }}>
+                <button className="btn btn-ghost" onClick={download}>
+                  <Icon name="download-simple" size={17} />
+                  Download my data
+                </button>
+                <button className="btn btn-ghost" onClick={() => setConfirmDelete(true)}>
+                  <Icon name="trash" size={17} />
+                  Delete account
+                </button>
+              </div>
+              <form action="/auth/signout" method="post" className="dialog-actions">
+                <button type="button" className="btn btn-ghost" onClick={closeSettings}>
+                  Close
+                </button>
+                <button className="btn btn-secondary">
+                  <Icon name="sign-out" size={17} />
+                  Sign out
+                </button>
+              </form>
+            </>
+          )}
+        </Dialog>
       )}
     </div>
   );

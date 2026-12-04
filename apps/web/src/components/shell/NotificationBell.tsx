@@ -14,6 +14,7 @@ import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from '../Icon';
 import { Avatar } from '../ui';
 import { useShell } from './Shell';
+import { useDialog } from '@/lib/useDialog';
 
 /** Bell with a live unread count: mentions, replies, comments, upvotes, accepted answers, team requests, wiki reviews. */
 export function NotificationBell() {
@@ -108,90 +109,95 @@ export function NotificationBell() {
           </span>
         )}
       </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Notifications"
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: 48,
-            width: 'min(380px, calc(100vw - 32px))',
-            maxHeight: 480,
-            overflow: 'auto',
-            background: 'var(--color-bg)',
-            boxShadow: 'var(--shadow-lg)',
-            borderRadius: 4,
-            zIndex: 25,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', padding: '14px 18px 10px', borderBottom: '1px solid var(--color-divider)' }}>
-            <h4 style={{ margin: 0 }}>Notifications</h4>
-          </div>
-          {items === null && <div style={{ padding: 18, fontSize: 14, color: 'var(--color-neutral-700)' }}>Loading…</div>}
-          {items?.length === 0 && (
-            <div style={{ padding: 18, fontSize: 14.5, color: 'var(--color-neutral-700)', lineHeight: 1.5 }}>
-              Nothing yet. Replies, mentions in the Lounge, upvotes and accepted answers show up here.
-            </div>
-          )}
-          {items?.map((n) => (
-            <Link
-              key={n.id}
-              href={n.route}
-              onClick={() => setOpen(false)}
-              className="hover-row row-rule"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '32px minmax(0,1fr)',
-                gap: 12,
-                padding: '12px 18px',
-                color: 'var(--color-text)',
-                background: n.read_at ? undefined : 'var(--color-accent-100)',
-              }}
-            >
-              {n.kind === 'badge' ? (
-                <Icon name="medal" size={32} color="var(--color-accent-2)" />
-              ) : (
-                <span style={{ position: 'relative' }}>
-                  {n.actor ? <Avatar person={n.actor} size={32} /> : <Avatar person={{ handle: '?', tint: 'neutral' }} size={32} />}
-                  <span
-                    style={{
-                      position: 'absolute',
-                      right: -4,
-                      bottom: -4,
-                      width: 18,
-                      height: 18,
-                      borderRadius: '50%',
-                      background: 'var(--color-bg)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Icon
-                      name={NOTIFICATION_ICON[n.kind] ?? 'bell'}
-                      size={13}
-                      color={n.kind === 'upvote' || n.kind === 'accepted' ? 'var(--color-accent)' : 'var(--color-accent-2)'}
-                    />
-                  </span>
-                </span>
-              )}
-              <span style={{ minWidth: 0 }}>
-                <span style={{ fontSize: 14, lineHeight: 1.4 }}>
-                  {n.kind !== 'badge' && <b>@{n.actor?.handle ?? 'someone'} </b>}
-                  {n.text}
-                </span>
-                {n.snippet && (
-                  <span className="ellipsis" style={{ display: 'block', fontSize: 13, color: 'var(--color-neutral-700)', marginTop: 2 }}>
-                    {n.snippet}
-                  </span>
-                )}
-                <span style={{ display: 'block', fontSize: 12, color: 'var(--color-neutral-700)', marginTop: 2 }}>{ago(n.created_at)}</span>
-              </span>
-            </Link>
-          ))}
+      {open && <NotificationPanel items={items} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/** The open list. Not modal (a click outside closes it), so Tab isn't trapped; Escape closes it. */
+function NotificationPanel({ items, onClose }: { items: NotificationRow[] | null; onClose: () => void }) {
+  const { dialogProps } = useDialog(onClose, { modal: false, label: 'Notifications' });
+  return (
+    <div
+      {...dialogProps}
+      style={{
+        position: 'absolute',
+        right: 0,
+        top: 48,
+        width: 'min(380px, calc(100vw - 32px))',
+        maxHeight: 480,
+        overflow: 'auto',
+        background: 'var(--color-bg)',
+        boxShadow: 'var(--shadow-lg)',
+        borderRadius: 4,
+        zIndex: 25,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', padding: '14px 18px 10px', borderBottom: '1px solid var(--color-divider)' }}>
+        <h4 style={{ margin: 0 }}>Notifications</h4>
+      </div>
+      {items === null && <div style={{ padding: 18, fontSize: 14, color: 'var(--color-neutral-700)' }}>Loading…</div>}
+      {items?.length === 0 && (
+        <div style={{ padding: 18, fontSize: 14.5, color: 'var(--color-neutral-700)', lineHeight: 1.5 }}>
+          Nothing yet. Replies, mentions in the Lounge, upvotes and accepted answers show up here.
         </div>
       )}
+      {items?.map((n) => (
+        <Link
+          key={n.id}
+          href={n.route}
+          onClick={onClose}
+          className="hover-row row-rule"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '32px minmax(0,1fr)',
+            gap: 12,
+            padding: '12px 18px',
+            color: 'var(--color-text)',
+            background: n.read_at ? undefined : 'var(--color-accent-100)',
+          }}
+        >
+          {n.kind === 'badge' ? (
+            <Icon name="medal" size={32} color="var(--color-accent-2)" />
+          ) : (
+            <span style={{ position: 'relative' }}>
+              {n.actor ? <Avatar person={n.actor} size={32} /> : <Avatar person={{ handle: '?', tint: 'neutral' }} size={32} />}
+              <span
+                style={{
+                  position: 'absolute',
+                  right: -4,
+                  bottom: -4,
+                  width: 18,
+                  height: 18,
+                  borderRadius: '50%',
+                  background: 'var(--color-bg)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon
+                  name={NOTIFICATION_ICON[n.kind] ?? 'bell'}
+                  size={13}
+                  color={n.kind === 'upvote' || n.kind === 'accepted' ? 'var(--color-accent)' : 'var(--color-accent-2)'}
+                />
+              </span>
+            </span>
+          )}
+          <span style={{ minWidth: 0 }}>
+            <span style={{ fontSize: 14, lineHeight: 1.4 }}>
+              {n.kind !== 'badge' && <b>@{n.actor?.handle ?? 'someone'} </b>}
+              {n.text}
+            </span>
+            {n.snippet && (
+              <span className="ellipsis" style={{ display: 'block', fontSize: 13, color: 'var(--color-neutral-700)', marginTop: 2 }}>
+                {n.snippet}
+              </span>
+            )}
+            <span style={{ display: 'block', fontSize: 12, color: 'var(--color-neutral-700)', marginTop: 2 }}>{ago(n.created_at)}</span>
+          </span>
+        </Link>
+      ))}
     </div>
   );
 }

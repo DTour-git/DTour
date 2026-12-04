@@ -534,3 +534,9 @@ select {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* A dialog box takes focus itself only when it has nothing focusable yet (useDialog);
+   it isn't a control, so it gets no ring. */
+[role='dialog']:focus-visible {
+  outline: none;
+}
