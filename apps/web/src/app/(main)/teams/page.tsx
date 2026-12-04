@@ -6,7 +6,10 @@ import { Avatar, Tag } from '@/components/ui';
 import { AskToJoin } from '@/components/Toggles';
 import { TeamRequests } from '@/components/Manage';
 
-export const metadata = { title: 'Team Up' };
+export const metadata = {
+  title: 'Team Up',
+  description: 'Find teammates for hackathons, projects and competitions at DTU, or put yourself out there.',
+};
 const CATS: [string, string, string][] = [
   ['hackathon', 'Hackathons', 't-accent'],
   ['project', 'Projects', 't-accent'],

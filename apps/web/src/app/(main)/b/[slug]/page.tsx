@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { PAGE_SIZE, compact, getBoard, n, type FeedTab, type Tone } from '@dtour/shared';
+import { PAGE_SIZE, compact, n, type FeedTab, type Tone } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
+import { boardPage } from '@/lib/page-data';
+import { NOT_FOUND } from '@/lib/seo';
 import { CmykNum, H6, TONE_CSS, pad2 } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { ThreadRow } from '@/components/ThreadRow';
@@ -15,25 +17,28 @@ const TABS: [FeedTab, string][] = [
   ['top', 'Top this week'],
 ];
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const { sb } = await currentUser();
-  const { data } = await sb.from('boards').select('name,description').eq('slug', slug).maybeSingle();
-  return { title: data?.name ?? 'Board', description: data?.description ?? undefined };
-}
+type Search = { tab?: string; n?: string };
 
-export default async function BoardPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ tab?: string; n?: string }>;
-}) {
-  const [{ slug }, { tab: raw, n: rawN }] = await Promise.all([params, searchParams]);
+/** The feed tab and how many threads to show, from the query string. */
+function feed({ tab: raw, n: rawN }: Search) {
   const limit = Math.min(Math.max(Number(rawN) || PAGE_SIZE, PAGE_SIZE), 400);
   const tab = (TABS.find(([k]) => k === raw)?.[0] ?? 'hot') as FeedTab;
-  const { sb, me } = await currentUser();
-  const d = await getBoard(sb, slug, tab, limit);
+  return { tab, limit };
+}
+
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Search> }) {
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const { tab, limit } = feed(sp);
+  const d = await boardPage(slug, tab, limit);
+  if (!d) return NOT_FOUND;
+  const name = d.board.name;
+  return { title: `${name} · Boards`, description: d.board.description || `Threads in ${name}, a board on DTour for DTU students.` };
+}
+
+export default async function BoardPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Search> }) {
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const { tab, limit } = feed(sp);
+  const [{ sb, me }, d] = await Promise.all([currentUser(), boardPage(slug, tab, limit)]);
   if (!d) notFound();
   if (d.board.link_screen) redirect(boardHref(d.board));
   const t = TONE_CSS[d.category.tone as Tone];

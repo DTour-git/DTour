@@ -7,7 +7,10 @@ import { OnlineCount } from '@/components/shell/Shell';
 import { WhosOnline } from '@/components/WhosOnline';
 import { boardHref, threadHref } from '@/lib/routes';
 
-export const metadata = { title: 'The Boards' };
+export const metadata = {
+  title: 'The Boards',
+  description: 'Discussion boards for DTU students, from campus life and padhai to careers, culture and everything outside.',
+};
 
 export default async function BoardsPage() {
   const { sb, me } = await currentUser();

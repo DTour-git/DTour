@@ -6,7 +6,10 @@ import { Heart } from '@/components/Toggles';
 import { RecommendPlace } from '@/components/RecommendPlace';
 import { PlaceRemove } from '@/components/PlaceRemove';
 
-export const metadata = { title: 'Kahan chalein?' };
+export const metadata = {
+  title: 'Kahan chalein?',
+  description: "Canteen favourites, food near campus, and what's on in Delhi this week, recommended by DTU students.",
+};
 const FILTERS: [string, string, string][] = [
   ['all', 'Everything', 't-neutral'],
   ['campus', 'On campus', 't-accent2'],

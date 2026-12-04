@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { agoLong, getThread, libraryPath, n, sortReplies } from '@dtour/shared';
+import { agoLong, libraryPath, n, sortReplies } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
-import { NOINDEX, preview } from '@/lib/seo';
+import { threadPage } from '@/lib/page-data';
+import { NOINDEX, NOT_FOUND, preview } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
 import { Avatar, AuthorName, FlairTag, H6, Seal, Tag } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
@@ -18,10 +19,10 @@ const SORTS = [
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { sb } = await currentUser();
-  const { data } = await sb.from('threads').select('title,standfirst,body,is_demo').eq('id', Number(id)).maybeSingle();
-  if (!data) return { title: 'Thread' };
-  return { title: data.title, description: preview(data.standfirst || data.body), ...(data.is_demo && NOINDEX) };
+  const d = await threadPage(Number(id));
+  if (!d) return NOT_FOUND;
+  const t = d.thread;
+  return { title: `${t.title} · ${d.board.name}`, description: preview(t.standfirst || t.body), ...(d.isDemo && NOINDEX) };
 }
 
 export default async function ThreadPage({
@@ -33,8 +34,7 @@ export default async function ThreadPage({
 }) {
   const [{ slug, id }, { sort: rawSort }] = await Promise.all([params, searchParams]);
   const sort = (SORTS.find(([k]) => k === rawSort)?.[0] ?? 'best') as 'best' | 'newest' | 'oldest';
-  const { sb, me } = await currentUser();
-  const d = await getThread(sb, Number(id), me?.userId ?? null);
+  const [{ me }, d] = await Promise.all([currentUser(), threadPage(Number(id))]);
   if (!d) notFound();
   const t = d.thread;
   const isOp = me?.userId === t.author.id;

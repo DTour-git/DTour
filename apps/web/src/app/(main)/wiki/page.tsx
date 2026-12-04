@@ -4,7 +4,10 @@ import { currentUser } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { Halftone, SectionRule, pad2 } from '@/components/ui';
 
-export const metadata = { title: 'The Wiki' };
+export const metadata = {
+  title: 'The Wiki',
+  description: 'Guides to grades, placements, roadmaps and campus life, written and kept current by DTU students.',
+};
 
 // Web layout of the mobile "Wiki index" screen (the web prototype links Articles straight to an article).
 export default async function WikiIndex({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {

@@ -465,7 +465,7 @@ export async function getThread(sb: DB, id: number, userId: string | null) {
   const threadP = Promise.resolve(
     sb
       .from('threads')
-      .select(`${THREAD_SELECT},poll_options(*)`)
+      .select(`${THREAD_SELECT},is_demo,poll_options(*)`)
       .eq('id', id)
       .order('sort', { referencedTable: 'poll_options' })
       .maybeSingle(),
@@ -514,9 +514,9 @@ export async function getThread(sb: DB, id: number, userId: string | null) {
     sb.from('lounge_messages').select('id,room_slug').eq('promoted_thread_id', id).maybeSingle(),
     relatedP,
   ]);
-  const row = must(threadRes) as unknown as (ThreadCard & { poll_options: Tables['poll_options']['Row'][] }) | null;
+  const row = must(threadRes) as unknown as (ThreadCard & { is_demo: boolean; poll_options: Tables['poll_options']['Row'][] }) | null;
   if (!row) return null;
-  const { poll_options: poll, ...rest } = row;
+  const { poll_options: poll, is_demo: isDemo, ...rest } = row;
   const thread = withAuthor(rest as ThreadCard);
   const all = must(boards);
   const path = await boardAncestors(sb, thread.board.id, all);
@@ -533,6 +533,8 @@ export async function getThread(sb: DB, id: number, userId: string | null) {
   for (const r of flat) (r.parent_id && byId.get(r.parent_id) ? byId.get(r.parent_id)!.children : roots).push(r);
   return {
     thread,
+    /** Demo content: kept out of search engines. */
+    isDemo,
     replies: roots,
     replyCount: flat.length,
     myVote: myVote?.data?.value ?? 0,

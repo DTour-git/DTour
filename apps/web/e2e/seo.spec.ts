@@ -56,3 +56,60 @@ test('a thread has a share card and demo content is not indexed', async ({ page,
   expect(res.status()).toBe(200);
   expect(res.headers()['content-type']).toContain('image/png');
 });
+
+// Every page has its own title in one pattern ("Specific · Section · DTour"), and dynamic pages a
+// description from their content.
+test('each page has a specific title and description', async ({ page }) => {
+  const head = async (path: string) => {
+    await page.goto(path);
+    return { title: await page.title(), description: await page.locator('meta[name="description"]').getAttribute('content') };
+  };
+  const pages: [string, string][] = [
+    ['/', 'DTour — The campus, all in one place.'],
+    ['/boards', 'The Boards · DTour'],
+    ['/wiki', 'The Wiki · DTour'],
+    ['/societies', 'Society board · DTour'],
+    ['/teams', 'Team Up · DTour'],
+    ['/kahan-chalein', 'Kahan chalein? · DTour'],
+    ['/lounge', 'The Lounge · DTour'],
+    ['/login', 'Sign in · DTour'],
+    ['/library/COE/3', 'COE · Sem 3 · Library · DTour'],
+  ];
+  for (const [path, title] of pages) expect((await head(path)).title, path).toBe(title);
+
+  const board = await head('/b/coe-sem-3');
+  expect(board.title).toBe('COE · 3rd semester · Boards · DTour');
+  expect(board.description).toBeTruthy();
+
+  const thread = await head('/b/coe-sem-3/1');
+  expect(thread.title).toBe('DSA end-sem: which units actually matter? Six years of PYQs inside · COE · 3rd semester · DTour');
+  expect(thread.description).toContain('Trees and graphs are roughly 45% of marks');
+
+  const subject = await head('/library/subject/CO201');
+  expect(subject.title).toBe('CO201 Data Structures · Library · DTour');
+  expect(subject.description).toContain('Data Structures (CO201)');
+
+  const profile = await head('/u/aarav.k');
+  expect(profile.title).toBe('@aarav.k · DTour');
+  expect(profile.description).toContain('Learning backend');
+
+  // A missing profile (a deleted account, or a handle nobody has) says nothing about the handle.
+  expect((await head(`/u/e2e-seo-nobody-${stamp}`)).title).toBe('Page not found · DTour');
+});
+
+test('a guide shows its title only once it is published', async ({ page }) => {
+  const live = `e2e-seo-live-${stamp}`;
+  const waiting = `e2e-seo-waiting-${stamp}`;
+  await adminInsert('wiki_articles', [
+    { slug: live, title: 'E2E SEO live', dek: 'E2E SEO live dek', status: 'published' },
+    { slug: waiting, title: 'E2E SEO waiting', dek: 'E2E SEO waiting dek', status: 'pending' },
+  ]);
+  await page.goto(`/wiki/${live}`);
+  expect(await page.title()).toBe('E2E SEO live · The Wiki · DTour');
+  expect(await page.locator('meta[name="description"]').getAttribute('content')).toBe('E2E SEO live dek');
+
+  // Visitors can't see a pending guide, so its title and dek stay out of the page head too.
+  await page.goto(`/wiki/${waiting}`);
+  expect(await page.title()).toBe('Page not found · DTour');
+  expect(await page.content()).not.toContain('E2E SEO waiting');
+});
