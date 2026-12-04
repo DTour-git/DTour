@@ -188,6 +188,7 @@ describe('getThread', () => {
     attachment,
     board: { id: 'b1' },
     author: { handle: 'a' },
+    is_demo: true,
     poll_options: kind === 'poll' ? [{ id: 5, label: 'Yes', sort: 0, votes: 2 }] : [],
   });
   const starts = (log: string[]) => log.filter((e) => e.startsWith('start'));
@@ -203,6 +204,8 @@ describe('getThread', () => {
     expect(d?.related).toEqual([]);
     expect(d?.attachmentPlace).toBeNull();
     expect(d?.thread).not.toHaveProperty('poll_options');
+    expect(d?.thread).not.toHaveProperty('is_demo');
+    expect(d?.isDemo).toBe(true);
   });
   it('takes poll options from the thread row and starts Related in Library before the other queries finish', async () => {
     const { sb, log } = fake(row('poll', { subject: 'CO201', library_item_id: 2 }));

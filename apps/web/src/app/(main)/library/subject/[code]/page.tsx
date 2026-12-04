@@ -1,24 +1,27 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { compact, daysUntil, fileSize, getSubject, n } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { compact, daysUntil, fileSize, n } from '@dtour/shared';
+import { subjectPage } from '@/lib/page-data';
+import { NOT_FOUND } from '@/lib/seo';
 import { Tag } from '@/components/ui';
 import { SubjectFiles, UploadButton } from '@/components/library/LibraryClient';
 import { threadHref } from '@/lib/routes';
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const { sb } = await currentUser();
-  const { data } = await sb.from('subjects').select('name').eq('code', code.toUpperCase()).maybeSingle();
-  const title = code.toUpperCase();
-  return { title, description: data && `${data.name} (${title}): notes, PYQs and lab files from DTU students.` };
+  const d = await subjectPage(code.toUpperCase());
+  if (!d) return NOT_FOUND;
+  const s = d.subject;
+  return {
+    title: `${s.code} ${s.name} · Library`,
+    description: `${s.name} (${s.code}), ${d.branch.name} semester ${s.semester}: notes, PYQs and lab files from DTU students.`,
+  };
 }
 
 // Web layout of the mobile "Subject files" screen.
 export default async function SubjectPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const { sb } = await currentUser();
-  const d = await getSubject(sb, code.toUpperCase());
+  const d = await subjectPage(code.toUpperCase());
   if (!d) notFound();
   const s = d.subject;
   const days = s.exam_on ? daysUntil(s.exam_on) : null;

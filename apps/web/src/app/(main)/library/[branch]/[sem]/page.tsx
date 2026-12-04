@@ -1,12 +1,32 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { compact, daysUntil, getLibrary, n } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { compact, daysUntil, n } from '@dtour/shared';
+import { libraryPage } from '@/lib/page-data';
+import { NOT_FOUND } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
 import { H6, Tag } from '@/components/ui';
 import { SubjectSearch, UploadButton } from '@/components/library/LibraryClient';
 
-export const metadata = { title: 'Library' };
+type Params = Promise<{ branch: string; sem: string }>;
+
+/** Branch code and semester (1–8) from the address. */
+async function place(params: Params) {
+  const { branch, sem } = await params;
+  return { branch: branch.toUpperCase(), sem: Math.min(8, Math.max(1, Number(sem) || 1)) };
+}
+
+export async function generateMetadata({ params }: { params: Params }) {
+  const { branch, sem } = await place(params);
+  const d = await libraryPage(branch, sem);
+  const known = d.branches.find((b) => b.code === branch);
+  if (!known) return NOT_FOUND;
+  const name = known.full_name ?? branch;
+  const count = d.subjects.length;
+  return {
+    title: `${branch} · Sem ${sem} · Library`,
+    description: `Notes, PYQs and lab files for ${name}, semester ${sem}${count ? `: ${count} subject${count === 1 ? '' : 's'}` : ''}, from DTU students.`,
+  };
+}
 const SEMS: [string, number][] = [
   ['Sem 1–2', 1],
   ['Sem 3', 3],
@@ -17,12 +37,9 @@ const SEMS: [string, number][] = [
   ['Sem 8', 8],
 ];
 
-export default async function LibraryPage({ params }: { params: Promise<{ branch: string; sem: string }> }) {
-  const { branch: rawBranch, sem: rawSem } = await params;
-  const branch = rawBranch.toUpperCase();
-  const sem = Math.min(8, Math.max(1, Number(rawSem) || 1));
-  const { sb } = await currentUser();
-  const d = await getLibrary(sb, branch, sem === 2 ? 2 : sem);
+export default async function LibraryPage({ params }: { params: Params }) {
+  const { branch, sem } = await place(params);
+  const d = await libraryPage(branch, sem);
   if (!d.branches.some((x) => x.code === branch)) notFound();
   const sel = sem <= 2 ? 1 : sem;
 

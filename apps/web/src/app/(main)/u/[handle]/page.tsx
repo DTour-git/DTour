@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { agoLong, compact, currentHandle, flair, getDrafts, getProfile, getSaved, n, yearLabel } from '@dtour/shared';
+import { agoLong, compact, currentHandle, flair, getDrafts, getSaved, n, yearLabel } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
-import { NOINDEX } from '@/lib/seo';
+import { profilePage } from '@/lib/page-data';
+import { NOINDEX, NOT_FOUND } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
 import { Avatar, CmykNum, Seal, Tag } from '@/components/ui';
 import { ThreadRow } from '@/components/ThreadRow';
@@ -27,9 +28,15 @@ const BAR = [
 
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const { sb } = await currentUser();
-  const { data } = await sb.from('profiles').select('bio,is_demo').eq('handle', handle).maybeSingle();
-  return { title: `@${handle}`, description: data?.bio ?? undefined, ...(data?.is_demo && NOINDEX) };
+  // A deleted account has no profile row, so it gets the 404 title, never its old handle or bio.
+  const d = await profilePage(handle);
+  if (!d) return NOT_FOUND;
+  const p = d.profile;
+  return {
+    title: `@${p.handle}`,
+    description: p.bio || `Threads, replies and uploads by @${p.handle} on DTour.`,
+    ...(p.is_demo && NOINDEX),
+  };
 }
 
 export default async function ProfilePage({
@@ -40,8 +47,7 @@ export default async function ProfilePage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const [{ handle }, { tab = 'activity' }] = await Promise.all([params, searchParams]);
-  const { sb, me } = await currentUser();
-  const d = await getProfile(sb, handle);
+  const [{ sb, me }, d] = await Promise.all([currentUser(), profilePage(handle)]);
   if (!d) {
     // A recently changed handle: send old links to the new profile.
     const moved = await currentHandle(sb, handle);

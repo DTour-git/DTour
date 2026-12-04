@@ -18,3 +18,6 @@ export function preview(md: string, max = 160): string | undefined {
   if (!s) return undefined;
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
+
+/** Title for a dynamic page whose content is missing (or hidden from this visitor): the page itself 404s. */
+export const NOT_FOUND = { title: 'Page not found' } as const;

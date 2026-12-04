@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { agoLong, atHandle, flair, getArticle, headings, mediaImageUrl, myPendingEdits, parse } from '@dtour/shared';
+import { agoLong, atHandle, flair, headings, mediaImageUrl, myPendingEdits, parse } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
-import { NOINDEX, OPEN_GRAPH } from '@/lib/seo';
+import { articlePage } from '@/lib/page-data';
+import { NOINDEX, NOT_FOUND, OPEN_GRAPH, preview } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
 import { Avatar, H6 } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
@@ -12,14 +13,15 @@ const TABS = ['read', 'edit', 'history', 'talk'] as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { sb } = await currentUser();
-  const { data } = await sb.from('wiki_articles').select('title,dek,cover_path,status,is_demo').eq('slug', slug).maybeSingle();
-  if (!data) return { title: 'Wiki' };
+  // RLS shows a pending guide only to its starter and moderators, the same people the page shows it to.
+  const d = await articlePage(slug);
+  if (!d) return NOT_FOUND;
+  const data = d.article;
   // Setting openGraph replaces the site default (image included), so a page without a cover sets none.
   const cover = mediaImageUrl(data.cover_path, process.env.NEXT_PUBLIC_SUPABASE_URL);
   return {
-    title: data.title,
-    description: data.dek ?? undefined,
+    title: `${data.title} · The Wiki`,
+    description: data.dek || preview(data.body),
     ...(cover && { openGraph: { ...OPEN_GRAPH, images: [{ url: cover, alt: data.title }] } }),
     ...((data.is_demo || data.status !== 'published') && NOINDEX),
   };
@@ -34,8 +36,7 @@ export default async function ArticlePage({
 }) {
   const [{ slug }, { tab: raw }] = await Promise.all([params, searchParams]);
   const tab = TABS.find((t) => t === raw) ?? 'read';
-  const { sb, me } = await currentUser();
-  const d = await getArticle(sb, slug, me?.userId ?? null);
+  const [{ sb, me }, d] = await Promise.all([currentUser(), articlePage(slug)]);
   if (!d) notFound();
   const a = d.article;
   const pendingEdits = me ? await myPendingEdits(sb, a.id, me.userId) : [];
