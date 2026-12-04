@@ -31,11 +31,15 @@ for (const f of files) {
     continue;
   }
   const lines = out.split('\n').filter((l) => /^(not )?ok /.test(l) || l.startsWith('#'));
-  const bad = lines.filter((l) => l.startsWith('not ok') || /# Looks like/.test(l));
+  // A `not ok … # TODO` line is a known gap marked with pgTAP's todo(): expected to fail, per TAP.
+  const todo = (l) => / # TODO\b/.test(l);
+  const bad = lines.filter((l) => (l.startsWith('not ok') && !todo(l)) || /# Looks like/.test(l));
+  const todos = lines.filter((l) => l.startsWith('not ok') && todo(l)).length;
   if (bad.length) {
     failed++;
     console.log(`✖ ${f}\n${lines.join('\n')}`);
-  } else console.log(`✓ ${f} (${lines.filter((l) => l.startsWith('ok')).length} checks)`);
+  } else
+    console.log(`✓ ${f} (${lines.filter((l) => l.startsWith('ok')).length} checks${todos ? `, ${todos} known gaps marked TODO` : ''})`);
 }
 if (failed) {
   console.error(`\n${failed} database test file(s) failed`);
