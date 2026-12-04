@@ -48,18 +48,20 @@ npm run db:dev:reset       # wipe and rebuild the DEV database: migrations + see
 npm run dev:login -- e2e.student     # print a one-click sign-in link for a dev test account
 npm run format             # Prettier on files your branch changed (never the whole repo)
 npm run format:check       # Prettier check over the whole repo (what CI runs)
+npm run format:all         # Prettier on the whole repo (rarely wanted; prefer `npm run format`)
+npm run bench:pages        # page-load timings against a production build (see apps/web/AGENTS.md)
 npm run icons              # regenerate the website's icon paths after adding an icon
 ```
 
 **Before you call a change done**, run `npm run check`. If you changed SQL, also run `npm run test:db`; if you changed a web flow, also run `npm run test:e2e`. If you changed mobile code, also confirm it bundles: `cd apps/mobile && npx expo export --platform android --output-dir /tmp/x`.
 
-CI (`.github/workflows/ci.yml`) runs two jobs on every PR and every push to `main`. **check** runs the Prettier check, typecheck, lint, unit tests, and the web build. **dev-db** runs database and browser tests against a fresh local Supabase stack on each runner. It uses local test credentials and requires no hosted Supabase secrets.
+CI (`.github/workflows/ci.yml`) runs two jobs on every PR and every push to `main`. **check** runs the migration check, the Prettier check, typecheck, lint, unit tests, and the web build. **dev-db** runs database and browser tests against a fresh local Supabase stack on each runner, then checks that the generated DB types match the migrations. It uses local test credentials and requires no hosted Supabase secrets.
 
 ## Tests
 
 | Kind | Where | Add one when… |
 |---|---|---|
-| Unit (Vitest) | `packages/shared/src/*.test.ts`, `apps/mobile/src/lib/*.test.ts` | you change pure logic: search ranking, formatting, markdown, sorting, route mapping |
+| Unit (Vitest) | `packages/shared/src/*.test.ts`, `apps/mobile/src/lib/*.test.ts`, `apps/web/src/lib/*.test.ts`, `scripts/*.test.ts` | you change pure logic: search ranking, formatting, markdown, sorting, route mapping, or a repo script or hook |
 | Database (pgTAP) | `supabase/tests/database/NN_*.test.sql` | you add or change RLS, a trigger, an RPC or the auth hook |
 | Browser (Playwright) | `apps/web/e2e/*.spec.ts` | you add or change a user flow on the website |
 
@@ -78,7 +80,7 @@ CI (`.github/workflows/ci.yml`) runs two jobs on every PR and every push to `mai
   - **Production: `megohwzcghnbfdzsaypz`.** The real site. The CLI link (`supabase/.temp`) points here. Never write test data to it.
   - **Dev: `cqdqfmejbwvumbbclkfk`** (`dtour-dev`). Same migrations, demo seed and two test accounts. Use it for tests, experiments and agent work. Its keys go in a root `.env.dev` (copy `.env.dev.example`; ask a maintainer for the values). Every dev script refuses to run if a value in `.env.dev` points at production.
 - The old project `pvtgvraqbgncrexnkoof` is retired; don't use it.
-- **Error monitoring** is Sentry, off unless a DSN is set (`NEXT_PUBLIC_SENTRY_DSN` on web, `EXPO_PUBLIC_SENTRY_DSN` in the app; `*_SENTRY_ENVIRONMENT` is `development` or `production`). Events carry the user id only (`scrubEvent` in `packages/shared/src/monitoring.ts`). Source-map upload runs only when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are set as build env vars on the web host / EAS. Those are secrets: never in a file. Report errors through `reportError()` in each app's `monitoring.ts`.
+- **Error monitoring** is Sentry, off unless a DSN is set (`NEXT_PUBLIC_SENTRY_DSN` on web, `EXPO_PUBLIC_SENTRY_DSN` in the app; `*_SENTRY_ENVIRONMENT` is `development` or `production`). Events carry the user id only (`scrubEvent` in `packages/shared/src/monitoring.ts`). Source-map upload runs only when `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are set as build env vars on the web host / EAS. Those are secrets: never in a file. Report errors through `reportError()` in each app's `src/lib/monitoring.ts`.
 
 ## Architecture rules
 
@@ -91,7 +93,7 @@ CI (`.github/workflows/ci.yml`) runs two jobs on every PR and every push to `mai
   - On mobile, always render text with `<T>` (`src/components/T.tsx`). It maps weight and italic to the right Source Serif font file and handles em-based letter-spacing.
 - **Icons.** Use `<Icon name="kebab-name" />`. Add every new icon on **both** platforms. Web: add it to `ICONS` in `scripts/gen-icons.mjs` (and to `FILL` if it switches to `weight="fill"`), then run `npm run icons`, which regenerates `apps/web/src/components/icon-paths.ts` with only the weights we draw (never edit that file; a unit test checks it). Mobile: add it to `apps/mobile/src/components/Icon.tsx` and to the type stub `apps/mobile/src/types/phosphor-icon.d.ts`; mobile uses per-icon deep imports to keep the bundle small.
 - **Routes.**
-  - Web: `/`, `/boards`, `/b/[slug]`, `/b/[slug]/[id]` (thread; `/t/[id]` redirects there), `/wiki`, `/wiki/[slug]`, `/library/[branch]/[sem]`, `/library/subject/[code]`, `/societies`, `/teams`, `/kahan-chalein`, `/new`, `/u/[handle]`, `/mod`, `/lounge`.
+  - Web: `/`, `/boards`, `/b/[slug]`, `/b/[slug]/[id]` (thread; `/t/[id]` redirects there), `/wiki`, `/wiki/[slug]`, `/library`, `/library/[branch]/[sem]`, `/library/subject/[code]`, `/societies`, `/teams`, `/kahan-chalein`, `/new`, `/u/[handle]`, `/mod`, `/lounge`, plus `/login`, `/onboarding` and the `/auth/callback`, `/auth/confirm` and `/auth/signout` handlers.
   - The database stores **web** routes, in search results, activity and notifications. Mobile converts them with `appRoute()` in `apps/mobile/src/lib/routes.ts`. Keep that mapping in sync when you add routes.
 - **Search** is a server-side subsequence pre-filter (`public.search` RPC) followed by client re-ranking with `rank()` from `fuzzy.ts`. Keep the scoring identical to the prototype: +8 consecutive, +6 word start, +1 otherwise, a small length penalty.
 
@@ -110,7 +112,7 @@ These are product decisions. Don't change them without asking.
 
 ## Database changes
 
-- **Never edit a migration that is already applied.** Add a new file in `supabase/migrations/` with the next version number (`20261017000014_…`, then `…15_…`). Versions must be unique across all branches, so check other open branches before picking one.
+- **Never edit a migration that is already applied.** Add a new file in `supabase/migrations/` with a version one higher than the newest on `main` (the highest is `20261017000050_…` today, so `…51_…`; some numbers in between are unused, which is fine). Versions must be unique across all branches, so check other open branches before picking one.
 - **CI checks migration versions** (`npm run check:migrations`, first step of the **check** job). It fails when a file name isn't `NNNNNNNNNNNNNN_snake_name.sql`, when two files share a version, when a migration your branch adds isn't newer than the newest one on `origin/main`, or when your branch edits, renames or deletes a migration that's already on main. The usual cause is another PR merging a migration first. **Fix it by renaming your file to the next free version** (the error suggests one; check other open PRs don't use it), then rerun `npm run check:migrations` after `git fetch origin main`. Never renumber a file that's already on main.
 - **Each migration must include its RLS policies and grants.** Grant `select` to `anon` only for public content. Don't forget `revoke … from anon, authenticated` for internal `security definer` helpers.
 - **Try migrations on dev first:** `npm run db:dev:reset` rebuilds the dev DB from all migration files, then `npm run test:db`.
@@ -156,7 +158,7 @@ These are product decisions. Don't change them without asking.
 
 - **Allowed without asking:** checks, tests, lint, format, read-only git and `gh pr` commands.
 - **Always asks:** `git push`, `npm run db:dev:reset`, `npm run dev:login …` (it mints a live dev sign-in link), `supabase migration …`, `gh pr merge`.
-- **Blocked:** `supabase db push`, `supabase db reset` without `--db-url`, `supabase link`, force pushes, pushing to `main`, `git reset --hard`, destructive commands that mention the production ref, and reading real `.env` files.
+- **Blocked:** `supabase db push`, `supabase db reset` without `--db-url`, `supabase link`, `supabase projects delete`, force pushes, pushing to `main`, `git reset --hard`, destructive commands that mention the production ref, and reading real `.env` files.
 - **Hooks** (`.claude/hooks/`):
   - `guard-migrations.mjs` blocks edits to any migration already on `origin/main`.
   - `guard-bash.mjs` catches the blocked commands (and `supabase link`) even inside longer command lines, behind wrappers like `npx` or `npm exec`, in quoted words, in `sh -c`/`eval` scripts, in `$(…)`, and in heredocs fed to a shell. It also refuses any command that names a secret env file (`.env`, `.env.dev`, `.env.local`; the `.example` templates are fine). Commands only mentioned in prose (commit messages, PR bodies) still pass.

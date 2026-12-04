@@ -21,7 +21,7 @@ import {
 import { HandleHint } from './HandleHint';
 import { useHandleCheck } from '@/lib/useHandleCheck';
 import { supabase } from '@/lib/supabase';
-import { signOut, useAuth } from '@/lib/auth';
+import { signOut, useAuth, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { appRoute } from '@/lib/routes';
 import { pushSupported, registerPush } from '@/lib/push';
@@ -47,6 +47,7 @@ const ACT_SHORT: Record<string, string> = {
 export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean }) {
   const router = useRouter();
   const { profile: me, refreshProfile } = useAuth();
+  const requireMe = useRequireMe();
   const { data, refreshing, refresh, reload } = useData(async () => {
     const p = await getProfile(supabase, handle);
     if (!p && !isTab) {
@@ -157,14 +158,16 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
             {(me?.role === 'moderator' || me?.role === 'admin') && (
               <IconBtn name="shield-check" label="Moderation queue" onPress={() => router.push(appRoute('/mod'))} />
             )}
-            <IconBtn name="pencil-simple-line" label="Edit profile" onPress={() => setEditing(true)} />
+            <IconBtn name="pencil-simple-line" label="Edit profile" onPress={() => requireMe() && setEditing(true)} />
             <IconBtn name="gear-six" label="Settings" onPress={settings} />
           </View>
         </View>
       ) : (
         <AppBar
           title={`@${p.handle}`}
-          right={mine ? <IconBtn name="pencil-simple-line" label="Edit profile" onPress={() => setEditing(true)} /> : undefined}
+          right={
+            mine ? <IconBtn name="pencil-simple-line" label="Edit profile" onPress={() => requireMe() && setEditing(true)} /> : undefined
+          }
         />
       )}
       <ScrollView
@@ -224,6 +227,7 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
             accessibilityState={mine ? { checked: p.open_to_teams } : undefined}
             onPress={async () => {
               if (mine) {
+                if (!requireMe()) return;
                 try {
                   await updateProfile(supabase, p.id, { open_to_teams: !p.open_to_teams });
                 } catch (error) {

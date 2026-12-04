@@ -293,7 +293,13 @@ export default function Lounge() {
                 onPress={async () => {
                   const first = msgs.find((x) => x.id > 0);
                   if (!first) return;
-                  const older = await getLoungeMessages(supabase, room, 60, first.created_at);
+                  let older;
+                  try {
+                    older = await getLoungeMessages(supabase, room, 60, first.created_at);
+                  } catch (e) {
+                    Alert.alert('Could not load earlier messages', (e as Error).message);
+                    return;
+                  }
                   prepending.current = true;
                   setMsgs((cur) => [...older.filter((o) => !cur.some((c) => c.id === o.id)), ...cur]);
                   setHasOlder(older.length >= 60);

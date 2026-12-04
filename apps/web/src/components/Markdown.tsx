@@ -117,6 +117,8 @@ export function Markdown({
             return <Formula key={i} source={b.v} display />;
           case 'img':
             return (
+              // Plain <img>: guide images can be any https URL with unknown size, which next/image can't optimise or size.
+              // eslint-disable-next-line @next/next/no-img-element
               <img key={i} src={b.src} alt={b.alt} loading="lazy" style={{ maxWidth: '100%', borderRadius: 2, margin: '6px 0 16px' }} />
             );
           case 'senior':

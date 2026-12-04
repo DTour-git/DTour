@@ -227,6 +227,7 @@ function UploadDialog({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g. Unit 4 notes, handwritten"
+          aria-label="Title"
           style={{ height: 40 }}
         />
       </div>
