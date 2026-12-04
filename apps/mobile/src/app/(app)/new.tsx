@@ -23,7 +23,7 @@ import {
   type SocietyLite,
 } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
-import { useMe } from '@/lib/auth';
+import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { appRoute } from '@/lib/routes';
 import { T } from '@/components/T';
@@ -49,6 +49,7 @@ export default function NewPost() {
 
 function Composer({ me }: { me: ProfileRow }) {
   const router = useRouter();
+  const requireMe = useRequireMe();
   const params = useLocalSearchParams<{ type?: string; board?: string; title?: string; edit?: string; draft?: string }>();
   const [type, setType] = useState<Kind>(TYPES.find(([k]) => k === params.type)?.[0] ?? 'thread');
   const [title, setTitle] = useState(params.title ?? '');
@@ -121,10 +122,21 @@ function Composer({ me }: { me: ProfileRow }) {
   const editing = data?.editing ?? null;
   const isMod = me.role === 'moderator' || me.role === 'admin';
 
+  // Opening the picker can fail too (no photo permission), so report that like a failed upload.
+  const pickImage = async () => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+      return r.canceled ? null : (r.assets[0] ?? null);
+    } catch (e) {
+      Alert.alert('Could not open your photos', (e as Error).message);
+      return null;
+    }
+  };
+
   const addImage = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (r.canceled || !r.assets[0]) return;
-    const a = r.assets[0];
+    if (!requireMe()) return;
+    const a = await pickImage();
+    if (!a) return;
     try {
       const buf = await (await fetch(a.uri)).arrayBuffer();
       const url = await uploadImage(supabase, me.id, buf, a.fileName ?? 'photo.jpg', a.mimeType ?? 'image/jpeg');
@@ -135,8 +147,12 @@ function Composer({ me }: { me: ProfileRow }) {
   };
 
   const pickFile = async () => {
-    const result = await DocumentPicker.getDocumentAsync({ type: LIBRARY_MIME_TYPES, copyToCacheDirectory: true });
-    if (!result.canceled && result.assets[0]) setFile(result.assets[0]);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: LIBRARY_MIME_TYPES, copyToCacheDirectory: true });
+      if (!result.canceled && result.assets[0]) setFile(result.assets[0]);
+    } catch (e) {
+      Alert.alert('Could not open your files', (e as Error).message);
+    }
   };
 
   const addTag = () => {
@@ -150,6 +166,7 @@ function Composer({ me }: { me: ProfileRow }) {
   };
 
   const save = async () => {
+    if (!requireMe('own')) return; // drafts are housekeeping a suspension allows
     try {
       const id = await saveDraft(supabase, {
         id: draftId,
@@ -206,6 +223,7 @@ function Composer({ me }: { me: ProfileRow }) {
   const insert = (s: string) => setBody((b) => b + s);
 
   const post = async () => {
+    if (!requireMe()) return;
     if (title.trim().length < 3) return Alert.alert('Add a title first.');
     setBusy(true);
     try {
@@ -644,8 +662,8 @@ function Composer({ me }: { me: ProfileRow }) {
               <Pressable
                 accessibilityRole="button"
                 onPress={async () => {
-                  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-                  if (!result.canceled) setPoster(result.assets[0] ?? null);
+                  const a = await pickImage();
+                  if (a) setPoster(a);
                 }}
                 style={{ minHeight: 44, justifyContent: 'center' }}
               >
@@ -674,8 +692,8 @@ function Composer({ me }: { me: ProfileRow }) {
             <Pressable
               accessibilityRole="button"
               onPress={async () => {
-                const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-                if (!result.canceled) setCover(result.assets[0] ?? null);
+                const a = await pickImage();
+                if (a) setCover(a);
               }}
               style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}
             >
