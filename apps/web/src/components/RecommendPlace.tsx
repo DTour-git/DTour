@@ -6,6 +6,7 @@ import { IMAGE_MIME_TYPES, recommendPlace, uploadImage } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from './Icon';
 import { useShell } from './shell/Shell';
+import { Dialog } from './Manage';
 
 export function RecommendPlace() {
   const { requireMe, toast } = useShell();
@@ -41,55 +42,52 @@ export function RecommendPlace() {
         Recommend a place
       </button>
       {open && (
-        <div className="dialog-backdrop" onClick={() => setOpen(false)} style={{ zIndex: 40 }}>
-          <div className="dialog" onClick={(e) => e.stopPropagation()} style={{ background: 'var(--color-bg)' }}>
-            <div className="dialog-title">Recommend a place</div>
-            <div className="seg">
-              {[
-                ['canteen', 'Canteen'],
-                ['nearby', 'Khaana nearby'],
-                ['chill', 'Chill spot'],
-              ].map(([k, l]) => (
-                <label key={k} className="seg-opt">
-                  <input type="radio" name="cat" checked={f.category === k} onChange={() => setF({ ...f, category: k })} />
-                  {l}
-                </label>
-              ))}
-            </div>
-            <input
-              className="input"
-              placeholder="Name — e.g. Sec-11 momo lane"
-              value={f.name}
-              onChange={(e) => setF({ ...f, name: e.target.value })}
-              style={{ height: 40 }}
-            />
-            <input
-              className="input"
-              placeholder="Where — e.g. Rohini · after 8 pm"
-              value={f.where}
-              onChange={(e) => setF({ ...f, where: e.target.value })}
-              style={{ height: 40 }}
-            />
-            <input
-              className="input"
-              placeholder="Price — e.g. ₹60 or ₹₹"
-              value={f.price}
-              onChange={(e) => setF({ ...f, price: e.target.value })}
-              style={{ height: 40 }}
-            />
-            <label style={{ fontSize: 14 }}>
-              Photo <input type="file" accept={IMAGE_MIME_TYPES.join(',')} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-            </label>
-            <div className="dialog-actions">
-              <button className="btn btn-ghost" onClick={() => setOpen(false)}>
-                Cancel
-              </button>
-              <button className="btn btn-primary" onClick={save}>
-                Add
-              </button>
-            </div>
+        <Dialog title="Recommend a place" onClose={() => setOpen(false)} width="min(440px, 100%)" zIndex={40}>
+          <div className="seg">
+            {[
+              ['canteen', 'Canteen'],
+              ['nearby', 'Khaana nearby'],
+              ['chill', 'Chill spot'],
+            ].map(([k, l]) => (
+              <label key={k} className="seg-opt">
+                <input type="radio" name="cat" checked={f.category === k} onChange={() => setF({ ...f, category: k })} />
+                {l}
+              </label>
+            ))}
           </div>
-        </div>
+          <input
+            className="input"
+            placeholder="Name — e.g. Sec-11 momo lane"
+            value={f.name}
+            onChange={(e) => setF({ ...f, name: e.target.value })}
+            style={{ height: 40 }}
+          />
+          <input
+            className="input"
+            placeholder="Where — e.g. Rohini · after 8 pm"
+            value={f.where}
+            onChange={(e) => setF({ ...f, where: e.target.value })}
+            style={{ height: 40 }}
+          />
+          <input
+            className="input"
+            placeholder="Price — e.g. ₹60 or ₹₹"
+            value={f.price}
+            onChange={(e) => setF({ ...f, price: e.target.value })}
+            style={{ height: 40 }}
+          />
+          <label style={{ fontSize: 14 }}>
+            Photo <input type="file" accept={IMAGE_MIME_TYPES.join(',')} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+          </label>
+          <div className="dialog-actions">
+            <button className="btn btn-ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+            <button className="btn btn-primary" onClick={save}>
+              Add
+            </button>
+          </div>
+        </Dialog>
       )}
     </>
   );

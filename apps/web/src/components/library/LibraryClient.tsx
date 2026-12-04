@@ -7,6 +7,7 @@ import { LIBRARY_FILE_ACCEPT, searchSubjects, uploadLibraryItem, type SubjectRow
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from '../Icon';
 import { useShell } from '../shell/Shell';
+import { Dialog } from '../Manage';
 
 export function SubjectSearch() {
   const [q, setQ] = useState('');
@@ -166,93 +167,78 @@ function UploadDialog({
   };
 
   return (
-    <div className="dialog-backdrop" onClick={onClose} style={{ zIndex: 40 }}>
-      <div
-        className="dialog"
-        onClick={(e) => e.stopPropagation()}
-        style={{ width: 'min(480px, 100%)', background: 'var(--color-bg)' }}
-        role="dialog"
-        aria-label="Upload to the Library"
+    <Dialog title="Upload to the Library" onClose={onClose} width="min(480px, 100%)" zIndex={40}>
+      <button
+        onClick={() => fileRef.current?.click()}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          padding: '14px',
+          border: '1px dashed var(--color-neutral-400)',
+          borderRadius: 2,
+          background: 'none',
+          cursor: 'pointer',
+          fontSize: 14,
+          color: 'var(--color-neutral-700)',
+          textAlign: 'left',
+          fontFamily: 'var(--font-body)',
+        }}
       >
-        <div className="dialog-title">Upload to the Library</div>
-        <button
-          onClick={() => fileRef.current?.click()}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '14px',
-            border: '1px dashed var(--color-neutral-400)',
-            borderRadius: 2,
-            background: 'none',
-            cursor: 'pointer',
-            fontSize: 14,
-            color: 'var(--color-neutral-700)',
-            textAlign: 'left',
-            fontFamily: 'var(--font-body)',
-          }}
-        >
-          <Icon name="upload-simple" size={20} color="var(--color-accent)" />
-          {file ? `${file.name} · ${(file.size / 1048576).toFixed(1)} MB` : 'Choose a PDF, PPT, DOC, ZIP, PNG or JPEG (max 50 MB)'}
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          hidden
-          accept={LIBRARY_FILE_ACCEPT}
-          onChange={(e) => {
-            const f = e.target.files?.[0] ?? null;
-            setFile(f);
-            if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
-          }}
-        />
-        <div>
-          <div className="label-caps">Type</div>
-          <div className="seg">
-            {KINDS.map(([k, l]) => (
-              <label key={k} className="seg-opt">
-                <input type="radio" name="kind" checked={kind === k} onChange={() => setKind(k)} />
-                {l}
-              </label>
-            ))}
-          </div>
-        </div>
-        <div>
-          <div className="label-caps">Subject</div>
-          <select
-            className="input"
-            aria-label="Subject"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            style={{ height: 40 }}
-          >
-            {subjects.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.code} · {s.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <div className="label-caps">Title</div>
-          <input
-            className="input"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Unit 4 notes, handwritten"
-            style={{ height: 40 }}
-          />
-        </div>
-        <div className="dialog-actions">
-          <button className="btn btn-ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" disabled={busy} onClick={submit}>
-            {busy ? 'Uploading…' : 'Upload'}
-          </button>
+        <Icon name="upload-simple" size={20} color="var(--color-accent)" />
+        {file ? `${file.name} · ${(file.size / 1048576).toFixed(1)} MB` : 'Choose a PDF, PPT, DOC, ZIP, PNG or JPEG (max 50 MB)'}
+      </button>
+      <input
+        ref={fileRef}
+        type="file"
+        hidden
+        accept={LIBRARY_FILE_ACCEPT}
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          setFile(f);
+          if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+        }}
+      />
+      <div>
+        <div className="label-caps">Type</div>
+        <div className="seg">
+          {KINDS.map(([k, l]) => (
+            <label key={k} className="seg-opt">
+              <input type="radio" name="kind" checked={kind === k} onChange={() => setKind(k)} />
+              {l}
+            </label>
+          ))}
         </div>
       </div>
-    </div>
+      <div>
+        <div className="label-caps">Subject</div>
+        <select className="input" aria-label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} style={{ height: 40 }}>
+          {subjects.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.code} · {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <div className="label-caps">Title</div>
+        <input
+          className="input"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="e.g. Unit 4 notes, handwritten"
+          style={{ height: 40 }}
+        />
+      </div>
+      <div className="dialog-actions">
+        <button className="btn btn-ghost" onClick={onClose}>
+          Cancel
+        </button>
+        <button className="btn btn-primary" disabled={busy} onClick={submit}>
+          {busy ? 'Uploading…' : 'Upload'}
+        </button>
+      </div>
+    </Dialog>
   );
 }
 

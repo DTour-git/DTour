@@ -148,7 +148,7 @@ test('RSVPing to a society event toggles and the count follows', async ({ page }
 test('a student can send, edit and delete a Lounge message', async ({ page }) => {
   const text = `${prefix} lounge`;
   await signIn(page, 'e2e.student', '/lounge');
-  const lounge = page.getByRole('complementary', { name: 'Lounge' });
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
   await lounge.getByLabel('Message', { exact: true }).fill(text);
   await lounge.getByRole('button', { name: 'Send' }).click();
 

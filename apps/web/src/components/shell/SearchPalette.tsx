@@ -6,6 +6,7 @@ import { WEB_SCOPES, parseQuery, search, type RankedDoc } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from '../Icon';
 import { useShell } from './Shell';
+import { useDialog } from '@/lib/useDialog';
 
 const SCOPES = Object.keys(WEB_SCOPES);
 
@@ -25,10 +26,7 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
   const [total, setTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const seq = useRef(0);
-
-  useEffect(() => {
-    input.current?.focus();
-  }, []);
+  const { dialogProps } = useDialog(onClose, { label: 'Search' });
 
   useEffect(() => {
     const id = ++seq.current;
@@ -94,8 +92,7 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
       }}
     >
       <div
-        role="dialog"
-        aria-label="Search"
+        {...dialogProps}
         onClick={(e) => e.stopPropagation()}
         style={{
           width: 'min(960px, calc(100% - 32px))',
@@ -115,6 +112,7 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
           <input
             className="bare"
             ref={input}
+            data-autofocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}

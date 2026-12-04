@@ -3,7 +3,7 @@
 // Managing posts after they're up: edit/delete your own, report someone
 // else's, and (for team owners) answer join requests.
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -21,6 +21,7 @@ import {
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from './Icon';
 import { Avatar } from './ui';
+import { useDialog } from '@/lib/useDialog';
 import { useShell } from './shell/Shell';
 
 export const linkBtn: React.CSSProperties = {
@@ -35,17 +36,35 @@ export const linkBtn: React.CSSProperties = {
   gap: 4,
 };
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+/** A modal dialog: focus moves in, Tab stays inside, Escape or the backdrop closes it, focus returns to the opener. */
+export function Dialog({
+  title,
+  onClose,
+  children,
+  width = 'min(560px, 100%)',
+  zIndex = 60,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  width?: string;
+  zIndex?: number;
+}) {
+  const { dialogProps, titleId, refocus } = useDialog(onClose);
+  // A dialog that swaps its content (Settings → Delete your account?) gets a new title:
+  // move focus into the new content, since the button that was pressed is gone.
+  const shown = useRef(title);
+  useEffect(() => {
+    if (shown.current === title) return;
+    shown.current = title;
+    refocus();
+  }, [title, refocus]);
   return (
-    <div className="dialog-backdrop" onClick={onClose} style={{ zIndex: 60 }}>
-      <div
-        className="dialog"
-        role="dialog"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--color-bg)', width: 'min(560px, 100%)' }}
-      >
-        <div className="dialog-title">{title}</div>
+    <div className="dialog-backdrop" onClick={onClose} style={{ zIndex }}>
+      <div className="dialog" {...dialogProps} onClick={(e) => e.stopPropagation()} style={{ background: 'var(--color-bg)', width }}>
+        <div className="dialog-title" id={titleId}>
+          {title}
+        </div>
         {children}
       </div>
     </div>
