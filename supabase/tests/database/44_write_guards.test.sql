@@ -6,7 +6,7 @@
 -- in 15, poll options in 17, society posts in 10, profiles in 32.
 begin;
 \ir 00_helpers.sql
-select plan(26);
+select plan(36);
 
 create function pg_temp.student(q text) returns text language sql as $$
   select pg_temp.try_as('authenticated', '00000000-0000-4000-8000-00000000e2e1', q)
@@ -62,25 +62,54 @@ select is(pg_temp.student($q$insert into public.lounge_messages (room_slug, auth
   values ('global', '00000000-0000-4000-8000-00000000e2e1', 'fake promotion', 94402)$q$), '42501',
   'a new message cannot claim it was promoted to a thread');
 
--- ── Server-set times on new posts (known gap, see the PR) ──
--- 05 covers threads and replies. These three tables still take created_at (and the Lounge is_demo)
--- from the client, so a member can date a message into the future and pin it to the end of the
--- Lounge, or reorder the moderator queue. Left as TODO until a guard migration is agreed.
+-- ── Server-set times on new rows (migration 51) ──
+-- 05 covers threads and replies, 10 society posts, 15 places, uploads, guides and teams.
+-- Every other table a member inserts into takes its time from the server too, so nobody
+-- can date a message into the future to pin it to the end of the Lounge, or reorder the
+-- moderator queue, a talk page or a team's requests. Review fields start empty.
+insert into public.teams (id, owner_id, category, event_name, title)
+overriding system value values (94431, '00000000-0000-4000-8000-00000000e2e2', 'hackathon', 'Guard hackathon', 'Guard team');
+
 select is(pg_temp.student($q$insert into public.lounge_messages (room_slug, author_id, body, created_at, is_demo)
   values ('global', '00000000-0000-4000-8000-00000000e2e1', 'from the future', '2099-01-01', true)$q$), 'ok', 'a member can post in the Lounge');
 select is(pg_temp.student($q$insert into public.wiki_talk (article_id, author_id, body, created_at)
   values ((select id from public.wiki_articles where status = 'published' limit 1), '00000000-0000-4000-8000-00000000e2e1', 'talk from the future', '2099-01-01')$q$), 'ok', 'a member can post on a talk page');
-select is(pg_temp.student($q$insert into public.reports (reporter_id, thread_id, reason, created_at)
-  values ('00000000-0000-4000-8000-00000000e2e1', 94402, 'spam', '2099-01-01')$q$), 'ok', 'a member can file a report');
-select todo('created_at and is_demo are not yet server-set on these tables', 4);
-select ok((select created_at <= now() from public.lounge_messages where body = 'from the future'),
+select is(pg_temp.student($q$insert into public.reports (reporter_id, thread_id, reason, created_at, reviewed_at)
+  values ('00000000-0000-4000-8000-00000000e2e1', 94402, 'spam', '2099-01-01', '2099-01-01')$q$), 'ok', 'a member can file a report');
+select is(pg_temp.student($q$insert into public.wiki_revisions (article_id, editor_id, summary, body, status, created_at, reviewed_at, review_note, ai_verdict)
+  values ((select id from public.wiki_articles where status = 'published' limit 1), '00000000-0000-4000-8000-00000000e2e1',
+          'edit from the future', 'text', 'suggested', '2099-01-01', '2099-01-01', 'looks fine', '{"ok": true}')$q$), 'ok', 'a member can suggest a wiki edit');
+select is(pg_temp.student($q$insert into public.team_requests (team_id, user_id, created_at)
+  values (94431, '00000000-0000-4000-8000-00000000e2e1', '2000-01-01')$q$), 'ok', 'a member can ask to join a team');
+select is(pg_temp.student($q$insert into public.saves (thread_id, user_id, created_at)
+  values (94402, '00000000-0000-4000-8000-00000000e2e1', '2099-01-01')$q$), 'ok', 'a member can save a thread');
+select is(pg_temp.student($q$insert into public.rsvps (post_id, user_id, created_at)
+  values ((select id from public.society_posts p where not exists (select 1 from public.rsvps r
+            where r.post_id = p.id and r.user_id = '00000000-0000-4000-8000-00000000e2e1') order by id limit 1),
+          '00000000-0000-4000-8000-00000000e2e1', '2099-01-01')$q$), 'ok', 'a member can RSVP');
+select is(pg_temp.student($q$insert into public.board_members (board_id, user_id, created_at)
+  values ((select id from public.boards b where not exists (select 1 from public.board_members m
+            where m.board_id = b.id and m.user_id = '00000000-0000-4000-8000-00000000e2e1') order by id limit 1),
+          '00000000-0000-4000-8000-00000000e2e1', '2099-01-01')$q$), 'ok', 'a member can join a board');
+
+select is((select created_at from public.lounge_messages where body = 'from the future'), now(),
   'the server sets a Lounge message''s time');
 select ok((select not is_demo from public.lounge_messages where body = 'from the future'),
   'a member cannot mark a Lounge message as demo content');
-select ok((select created_at <= now() from public.wiki_talk where body = 'talk from the future'),
+select is((select created_at from public.wiki_talk where body = 'talk from the future'), now(),
   'the server sets a talk post''s time');
-select ok((select created_at <= now() from public.reports where thread_id = 94402),
-  'the server sets a report''s time');
+select is((select (created_at, reviewed_at)::text from public.reports where thread_id = 94402),
+  (now(), null::timestamptz)::text, 'the server sets a report''s time, and it starts unreviewed');
+select is((select (created_at, reviewed_at, review_note, ai_verdict)::text from public.wiki_revisions where summary = 'edit from the future'),
+  (now(), null::timestamptz, null::text, null::jsonb)::text, 'the server sets a suggested edit''s time, and review fields start empty');
+select is((select created_at from public.team_requests where team_id = 94431), now(),
+  'the server sets a team request''s time');
+select is((select created_at from public.saves where thread_id = 94402 and user_id = '00000000-0000-4000-8000-00000000e2e1'), now(),
+  'the server sets a save''s time');
+select is((select max(created_at) from public.rsvps where user_id = '00000000-0000-4000-8000-00000000e2e1'), now(),
+  'the server sets an RSVP''s time, not one in the future');
+select is((select max(created_at) from public.board_members where user_id = '00000000-0000-4000-8000-00000000e2e1'), now(),
+  'the server sets a board join''s time, not one in the future');
 
 -- ── Server-only tables ──
 select is(pg_temp.student($q$insert into public.allowed_email_domains (domain) values ('gmail.com')$q$), '42501',
