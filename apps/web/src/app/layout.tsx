@@ -1,21 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import localFont from 'next/font/local';
 import { OPEN_GRAPH, SITE_URL } from '@/lib/seo';
+import { sourceSerif4 } from './fonts';
 import './globals.css';
-
-// Source Serif 4, self-hosted (see fonts/README.md): the build no longer
-// downloads it from Google Fonts, which failed builds at random.
-const sourceSerif4 = localFont({
-  src: [
-    { path: './fonts/source-serif-4-latin-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './fonts/source-serif-4-latin-400-italic.woff2', weight: '400', style: 'italic' },
-    { path: './fonts/source-serif-4-latin-600-normal.woff2', weight: '600', style: 'normal' },
-    { path: './fonts/source-serif-4-latin-600-italic.woff2', weight: '600', style: 'italic' },
-  ],
-  variable: '--font-serif',
-  display: 'swap',
-  adjustFontFallback: 'Times New Roman',
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

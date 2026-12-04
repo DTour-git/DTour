@@ -8,6 +8,7 @@ import { Avatar, AuthorName, FlairTag, H6, Seal, Tag } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
 import { OnlineCount, PresenceBoard } from '@/components/shell/Shell';
 import { ThreadManage } from '@/components/Manage';
+import { parseId } from '@/lib/routes';
 import { DownloadLink, JoinBoard, PollBox, ReplyComposer, ReplyItem, VoteRail } from '@/components/thread/ThreadActions';
 
 const SORTS = [
@@ -33,8 +34,10 @@ export default async function ThreadPage({
 }) {
   const [{ slug, id }, { sort: rawSort }] = await Promise.all([params, searchParams]);
   const sort = (SORTS.find(([k]) => k === rawSort)?.[0] ?? 'best') as 'best' | 'newest' | 'oldest';
+  const threadId = parseId(id);
+  if (threadId == null) notFound();
   const { sb, me } = await currentUser();
-  const d = await getThread(sb, Number(id), me?.userId ?? null);
+  const d = await getThread(sb, threadId, me?.userId ?? null);
   if (!d) notFound();
   const t = d.thread;
   const isOp = me?.userId === t.author.id;

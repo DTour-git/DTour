@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { compact, daysUntil, getLibrary, n } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
@@ -22,6 +23,7 @@ export default async function LibraryPage({ params }: { params: Promise<{ branch
   const sem = Math.min(8, Math.max(1, Number(rawSem) || 1));
   const { sb } = await currentUser();
   const d = await getLibrary(sb, branch, sem === 2 ? 2 : sem);
+  if (!d.branches.some((x) => x.code === branch)) notFound();
   const sel = sem <= 2 ? 1 : sem;
 
   return (

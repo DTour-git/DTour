@@ -1,44 +1,34 @@
 'use client';
 
 import { useEffect } from 'react';
+import { ErrorNotice } from '@/components/ErrorNotice';
 import { reportError } from '@/lib/monitoring';
+import { sourceSerif4 } from './fonts';
+import './globals.css';
 
-// Last-resort error screen when even the root layout fails.
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+// Last-resort error screen when even the root layout fails. It replaces that
+// layout, so it brings its own <html>, font and styles.
+export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     reportError(error);
   }, [error]);
   return (
-    <html lang="en">
-      <body
-        style={{
-          margin: 0,
-          minHeight: '100vh',
-          display: 'grid',
-          placeItems: 'center',
-          background: '#f3f2f2',
-          color: '#201e1d',
-          fontFamily: 'Georgia, serif',
-        }}
-      >
-        <div style={{ textAlign: 'center', padding: 24 }}>
-          <h1 style={{ fontSize: 36, margin: '0 0 10px' }}>DTour hit a snag.</h1>
-          <p style={{ margin: '0 0 20px' }}>Please try again.</p>
-          <button
-            onClick={reset}
-            style={{
-              padding: '10px 18px',
-              background: '#0088b0',
-              color: '#fff',
-              border: 0,
-              borderRadius: 2,
-              cursor: 'pointer',
-              fontSize: 15,
-            }}
-          >
-            Try again
-          </button>
-        </div>
+    <html lang="en" className={sourceSerif4.variable}>
+      <body>
+        <title>Something went wrong · DTour</title>
+        <ErrorNotice
+          standalone
+          kicker="Something went wrong"
+          title="DTour hit a snag."
+          digest={error instanceof Error ? (error as Error & { digest?: string }).digest : undefined}
+          actions={
+            <button className="btn btn-primary" onClick={() => retry()}>
+              Try again
+            </button>
+          }
+        >
+          Something broke on our side. Try again in a moment.
+        </ErrorNotice>
       </body>
     </html>
   );
