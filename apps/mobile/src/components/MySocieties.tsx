@@ -152,7 +152,8 @@ function MemberRow({
   const [role, setRole] = useState(member.role);
   const handle = `@${member.person.handle}`;
   const set = async (patch: Parameters<typeof updateSocietyMember>[3]) => {
-    await act(() => updateSocietyMember(supabase, societyId, member.user_id, patch));
+    // On failure act() shows the error; put the field back to the saved role.
+    if (!(await act(() => updateSocietyMember(supabase, societyId, member.user_id, patch)))) setRole(member.role);
   };
   return (
     <View style={[{ paddingVertical: 10, gap: 8 }, rowRule]}>

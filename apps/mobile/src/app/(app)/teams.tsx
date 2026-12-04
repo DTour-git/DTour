@@ -42,7 +42,7 @@ export default function Teams() {
   const teams = (data?.teams ?? []).filter((t) => (!cat || t.category === cat) && (!mine || matchesSkills(t, skills)));
 
   const answer = async (t: TeamCard, r: TeamRequest, accept: boolean, roleId?: number) => {
-    if (!data) return;
+    if (!data || !requireMe()) return;
     const left = (data.requests.get(t.id) ?? []).filter((x) => x.user.id !== r.user.id);
     setData({ ...data, requests: new Map(data.requests).set(t.id, left) });
     try {
@@ -71,6 +71,7 @@ export default function Teams() {
     await toggleTeamRequest(supabase, id).catch((e) => {
       refresh();
       if (isRateLimited(e)) Alert.alert((e as Error).message);
+      else Alert.alert('Could not update your request', (e as Error).message);
     });
   };
 

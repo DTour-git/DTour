@@ -92,7 +92,7 @@ export function ActionSheet({ visible, onClose, actions }: { visible: boolean; o
   );
 }
 
-/** Edit a body, and optionally a title. */
+/** Edit a body, and optionally a title. `onSave` shows its own error and throws to keep the sheet open. */
 export function EditSheet({
   visible,
   onClose,
@@ -118,6 +118,8 @@ export function EditSheet({
     try {
       await onSave({ title: t, body: b });
       onClose();
+    } catch {
+      // onSave shows the error; keep the sheet open so the text isn't lost.
     } finally {
       setBusy(false);
     }

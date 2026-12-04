@@ -9,6 +9,7 @@ import { Avatar, AuthorName, FlairTag, H6, Seal, Tag } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
 import { OnlineCount, PresenceBoard } from '@/components/shell/Shell';
 import { ThreadManage } from '@/components/Manage';
+import { parseId } from '@/lib/routes';
 import { DownloadLink, JoinBoard, PollBox, ReplyComposer, ReplyItem, VoteRail } from '@/components/thread/ThreadActions';
 
 const SORTS = [
@@ -19,7 +20,8 @@ const SORTS = [
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const d = await threadPage(Number(id));
+  const threadId = parseId(id);
+  const d = threadId == null ? null : await threadPage(threadId);
   if (!d) return NOT_FOUND;
   const t = d.thread;
   return { title: `${t.title} · ${d.board.name}`, description: preview(t.standfirst || t.body), ...(d.isDemo && NOINDEX) };
@@ -34,7 +36,9 @@ export default async function ThreadPage({
 }) {
   const [{ slug, id }, { sort: rawSort }] = await Promise.all([params, searchParams]);
   const sort = (SORTS.find(([k]) => k === rawSort)?.[0] ?? 'best') as 'best' | 'newest' | 'oldest';
-  const [{ me }, d] = await Promise.all([currentUser(), threadPage(Number(id))]);
+  const threadId = parseId(id);
+  if (threadId == null) notFound();
+  const [{ me }, d] = await Promise.all([currentUser(), threadPage(threadId)]);
   if (!d) notFound();
   const t = d.thread;
   const isOp = me?.userId === t.author.id;

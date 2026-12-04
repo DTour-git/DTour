@@ -35,10 +35,14 @@ export function UploadSheet({
   const [busy, setBusy] = useState(false);
 
   const pick = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: LIBRARY_MIME_TYPES, copyToCacheDirectory: true });
-    if (!r.canceled && r.assets[0]) {
-      setFile(r.assets[0]);
-      if (!title) setTitle(r.assets[0].name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+    try {
+      const r = await DocumentPicker.getDocumentAsync({ type: LIBRARY_MIME_TYPES, copyToCacheDirectory: true });
+      if (!r.canceled && r.assets[0]) {
+        setFile(r.assets[0]);
+        if (!title) setTitle(r.assets[0].name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+      }
+    } catch (e) {
+      Alert.alert('Could not open your files', (e as Error).message);
     }
   };
   const upload = async () => {

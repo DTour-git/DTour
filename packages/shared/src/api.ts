@@ -1116,8 +1116,8 @@ export async function getArticle(sb: DB, slug: string, userId: string | null) {
 }
 
 export async function setWikiFeedback(sb: DB, articleId: number, userId: string, useful: boolean | null) {
-  if (useful === null) await sb.from('wiki_feedback').delete().eq('article_id', articleId).eq('user_id', userId);
-  else await sb.from('wiki_feedback').upsert({ article_id: articleId, user_id: userId, useful });
+  if (useful === null) must(await sb.from('wiki_feedback').delete().eq('article_id', articleId).eq('user_id', userId));
+  else must(await sb.from('wiki_feedback').upsert({ article_id: articleId, user_id: userId, useful }));
 }
 
 /** Edits wait for a moderator unless you are one. Returns true if it went live immediately. */
