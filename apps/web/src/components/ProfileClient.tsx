@@ -40,6 +40,8 @@ export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editab
           <button
             className={`tag ${on ? 'tag-accent' : 'tag-neutral'}`}
             style={{ border: 0, cursor: 'pointer', fontFamily: 'var(--font-body)' }}
+            aria-label="Open to teams"
+            aria-pressed={on}
             onClick={() => {
               setOn(!on);
               persist({ open_to_teams: !on });
@@ -63,6 +65,7 @@ export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editab
               key={s}
               className="tag tag-neutral"
               title="Remove"
+              aria-label={`Remove ${s}`}
               style={{ border: 0, cursor: 'pointer', fontFamily: 'var(--font-body)' }}
               onClick={() => {
                 const next = skills.filter((x) => x !== s);
