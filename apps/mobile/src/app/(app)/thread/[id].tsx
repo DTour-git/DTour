@@ -505,8 +505,13 @@ function Reply({
         <Pressable
           accessibilityRole="button"
           onPress={async () => {
-            await acceptReply(supabase, threadId, accepted ? null : r.id);
-            onChange();
+            if (!requireMe()) return;
+            try {
+              await acceptReply(supabase, threadId, accepted ? null : r.id);
+              onChange();
+            } catch (e) {
+              Alert.alert('Something went wrong', (e as Error).message);
+            }
           }}
           style={{ height: 36, paddingHorizontal: 10, justifyContent: 'center' }}
         >
