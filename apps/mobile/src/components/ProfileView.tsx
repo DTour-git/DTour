@@ -216,35 +216,45 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
             </View>
           ))}
         </View>
-        <Pressable
-          accessibilityRole="link"
-          onPress={async () => {
-            if (mine) {
-              await updateProfile(supabase, p.id, { open_to_teams: !p.open_to_teams });
-              reload();
-              refreshProfile();
-            } else router.push('/teams');
-          }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            marginTop: 18,
-            padding: 12,
-            paddingHorizontal: 14,
-            backgroundColor: colors.surface,
-            borderRadius: 2,
-          }}
-        >
-          <Icon name="hand-waving" size={20} color={colors.accent} />
-          <T size={14} style={{ flex: 1 }} numberOfLines={1}>
-            <T size={14} w={600}>
-              Open to teams
+        {/* Visitors only see this row when the student has opted in; "Off" tells them nothing. */}
+        {(mine || p.open_to_teams) && (
+          <Pressable
+            accessibilityRole={mine ? 'switch' : 'link'}
+            accessibilityLabel={mine ? 'Open to teams' : undefined}
+            accessibilityState={mine ? { checked: p.open_to_teams } : undefined}
+            onPress={async () => {
+              if (mine) {
+                try {
+                  await updateProfile(supabase, p.id, { open_to_teams: !p.open_to_teams });
+                } catch (error) {
+                  Alert.alert('Could not update', (error as Error).message);
+                  return;
+                }
+                reload();
+                refreshProfile();
+              } else router.push('/teams');
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              marginTop: 18,
+              padding: 12,
+              paddingHorizontal: 14,
+              backgroundColor: colors.surface,
+              borderRadius: 2,
+            }}
+          >
+            <Icon name="hand-waving" size={20} color={colors.accent} />
+            <T size={14} style={{ flex: 1 }} numberOfLines={1}>
+              <T size={14} w={600}>
+                Open to teams
+              </T>
+              {p.skills.length ? ` · ${p.skills.slice(0, 3).join(', ')}` : ''}
             </T>
-            {p.skills.length ? ` · ${p.skills.slice(0, 3).join(', ')}` : ''}
-          </T>
-          <Tag tone={p.open_to_teams ? 'accent' : 'neutral'}>{p.open_to_teams ? 'On' : 'Off'}</Tag>
-        </Pressable>
+            <Tag tone={p.open_to_teams ? 'accent' : 'neutral'}>{p.open_to_teams ? 'On' : 'Off'}</Tag>
+          </Pressable>
+        )}
         {data.badges.length > 0 && (
           <View style={{ marginTop: 12, padding: 14, backgroundColor: colors.surface, borderRadius: 2 }}>
             <T size={14} w={600}>
