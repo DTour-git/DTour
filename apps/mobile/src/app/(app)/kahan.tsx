@@ -75,7 +75,10 @@ export default function Kahan() {
     if (had) h.delete(id);
     else h.add(id);
     setData({ ...data, myHearts: h, canteen: data.canteen.map((p) => (p.id === id ? { ...p, hearts: p.hearts + (had ? -1 : 1) } : p)) });
-    await toggleHeart(supabase, id).catch(refresh);
+    await toggleHeart(supabase, id).catch((e) => {
+      refresh();
+      Alert.alert('Could not save your heart', (e as Error).message);
+    });
   };
 
   const savePlace = async () => {
@@ -331,8 +334,12 @@ export default function Kahan() {
             <Pressable
               accessibilityRole="button"
               onPress={async () => {
-                const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-                if (!result.canceled) setPhoto(result.assets[0] ?? null);
+                try {
+                  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+                  if (!result.canceled) setPhoto(result.assets[0] ?? null);
+                } catch (e) {
+                  Alert.alert('Could not open your photos', (e as Error).message);
+                }
               }}
               style={{ minHeight: 44, justifyContent: 'center' }}
             >

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { colors, getArticle, headings, n, parse, setWikiFeedback } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
@@ -32,9 +32,15 @@ export default function Article() {
   const useful = async () => {
     const me = requireMe();
     if (!me) return;
+    const before = data;
     const next = data.myFeedback === true ? null : true;
     setData({ ...data, myFeedback: next, article: { ...a, useful_count: a.useful_count + (next ? 1 : -1) } });
-    await setWikiFeedback(supabase, a.id, me.id, next);
+    try {
+      await setWikiFeedback(supabase, a.id, me.id, next);
+    } catch (e) {
+      setData(before);
+      Alert.alert('Could not save your feedback', (e as Error).message);
+    }
   };
   return (
     <Screen>
