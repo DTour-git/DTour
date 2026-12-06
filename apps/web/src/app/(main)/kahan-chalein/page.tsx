@@ -1,5 +1,5 @@
 import { dayNum, getPlaces, weekdayCaps } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { currentSession } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { Halftone, SectionRule, Tag } from '@/components/ui';
 import { Heart } from '@/components/Toggles';
@@ -21,8 +21,8 @@ const FILTERS: [string, string, string][] = [
 
 export default async function KahanPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const { f = 'all' } = await searchParams;
-  const { sb, me } = await currentUser();
-  const d = await getPlaces(sb, me?.userId ?? null);
+  const { sb, user } = await currentSession();
+  const d = await getPlaces(sb, user?.userId ?? null);
   const cheap = f === 'cheap';
   const keep = <T extends { under_100: boolean; on_campus: boolean }>(xs: T[]) =>
     xs.filter((x) => (!cheap || x.under_100) && (f !== 'campus' || x.on_campus));

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { agoLong, atHandle, flair, headings, mediaImageUrl, myPendingEdits, parse } from '@dtour/shared';
+import { agoLong, atHandle, flair, headings, mediaImageUrl, parse } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { articlePage } from '@/lib/page-data';
 import { NOINDEX, NOT_FOUND, OPEN_GRAPH, preview } from '@/lib/seo';
@@ -36,10 +36,10 @@ export default async function ArticlePage({
 }) {
   const [{ slug }, { tab: raw }] = await Promise.all([params, searchParams]);
   const tab = TABS.find((t) => t === raw) ?? 'read';
-  const [{ sb, me }, d] = await Promise.all([currentUser(), articlePage(slug)]);
+  const [{ me }, d] = await Promise.all([currentUser(), articlePage(slug)]);
   if (!d) notFound();
   const a = d.article;
-  const pendingEdits = me ? await myPendingEdits(sb, a.id, me.userId) : [];
+  const pendingEdits = me ? d.pendingEdits : [];
   const toc = headings(parse(a.body));
   const others = Math.max(0, a.editor_count - 2);
   const checked = a.checked_at ? new Date(a.checked_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : null;

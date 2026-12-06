@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getMySocieties, getSocietyBoard, POST_KIND_LABEL, postKindTone, safeHref } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { currentSession, currentUser } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { Halftone } from '@/components/ui';
 import { Rsvp } from '@/components/Toggles';
@@ -17,10 +17,11 @@ const FILTERS: [string | null, string, string][] = [
 
 export default async function SocietiesPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const { kind } = await searchParams;
-  const { sb, me } = await currentUser();
-  const [d, mine] = await Promise.all([
-    getSocietyBoard(sb, me?.userId ?? null, kind ?? null),
-    me ? getMySocieties(sb, me.userId) : Promise.resolve([]),
+  const { sb, user } = await currentSession();
+  const [{ me }, d, mine] = await Promise.all([
+    currentUser(),
+    getSocietyBoard(sb, user?.userId ?? null, kind ?? null),
+    user ? getMySocieties(sb, user.userId) : Promise.resolve([]),
   ]);
   return (
     <>

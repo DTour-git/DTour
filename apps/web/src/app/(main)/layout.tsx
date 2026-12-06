@@ -1,23 +1,26 @@
 import { redirect } from 'next/navigation';
-import { getConfig, getExamCountdown, getLoungeRooms, getModQueue, getMySuspension, openReportCount } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { getConfig, getExamWindows, getLoungeRooms, getModQueue, getMySuspension, openReportCount, pickExamCountdown } from '@dtour/shared';
+import { currentSession, currentUser } from '@/lib/supabase-server';
 import { Shell } from '@/components/shell/Shell';
 import { Header } from '@/components/shell/Header';
 import { SearchPalette } from '@/components/shell/SearchPalette';
 import { Lounge } from '@/components/shell/Lounge';
 
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
-  const { sb, me } = await currentUser();
+  // Everything that doesn't depend on the profile row loads alongside it; only moderators wait for it.
+  const { sb, user } = await currentSession();
+  const [{ me }, config, examWindows, rooms, mySuspension] = await Promise.all([
+    currentUser(),
+    getConfig(sb),
+    getExamWindows(sb),
+    getLoungeRooms(sb),
+    user ? getMySuspension(sb, user.userId) : null,
+  ]);
   if (me && !me.profile.onboarded) redirect('/onboarding');
   const isMod = me?.profile.role === 'moderator' || me?.profile.role === 'admin';
-  const [config, exam, rooms, queue, reports, suspension] = await Promise.all([
-    getConfig(sb),
-    getExamCountdown(sb, me?.profile ?? null),
-    getLoungeRooms(sb),
-    isMod ? getModQueue(sb) : null,
-    isMod ? openReportCount(sb) : 0,
-    me ? getMySuspension(sb, me.userId) : null,
-  ]);
+  const [queue, reports] = isMod ? await Promise.all([getModQueue(sb), openReportCount(sb)]) : [null, 0];
+  const exam = pickExamCountdown(examWindows, me?.profile ?? null);
+  const suspension = me ? mySuspension : null;
   return (
     <Shell me={me?.profile ?? null} suspension={suspension}>
       <div className="page">

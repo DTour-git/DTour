@@ -2,7 +2,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { createServerClient } from '@supabase/ssr';
-import { getMe, type Database } from '@dtour/shared';
+import { getMe, getSessionUser, type Database } from '@dtour/shared';
 import { sessionCookieOptions } from './session-cookies';
 
 export async function supabaseServer() {
@@ -22,8 +22,19 @@ export async function supabaseServer() {
   });
 }
 
+/**
+ * The request's client and the signed-in user's id, from the JWT alone (no profile query), memoised
+ * per request. Start page queries from this, so they run alongside the profile lookup in currentUser()
+ * instead of after it. `user` can be set while currentUser().me is null (a deleted account's JWT
+ * stays valid until it expires); queries keyed on its id then find nothing, as for a visitor.
+ */
+export const currentSession = cache(async () => {
+  const sb = await supabaseServer();
+  return { sb, user: await getSessionUser(sb) };
+});
+
 /** Current user + profile, memoised per request. */
 export const currentUser = cache(async () => {
-  const sb = await supabaseServer();
-  return { sb, me: await getMe(sb) };
+  const { sb, user } = await currentSession();
+  return { sb, me: await getMe(sb, user) };
 });

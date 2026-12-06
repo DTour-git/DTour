@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { agoLong, atHandle, compact, flair, getBoardsIndex, getConfig, markBoardsSeen, n, type Tone } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { currentSession, currentUser } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { Avatar, CmykNum, Tag, TONE_CSS, pad2 } from '@/components/ui';
 import { OnlineCount } from '@/components/shell/Shell';
@@ -13,8 +13,8 @@ export const metadata = {
 };
 
 export default async function BoardsPage() {
-  const { sb, me } = await currentUser();
-  const [d, config] = await Promise.all([getBoardsIndex(sb), getConfig(sb)]);
+  const { sb } = await currentSession();
+  const [{ me }, d, config] = await Promise.all([currentUser(), getBoardsIndex(sb), getConfig(sb)]);
   if (me) await markBoardsSeen(sb, me.userId);
   const big = d.categories.slice(0, 2);
   const small = d.categories.slice(2);

@@ -38,13 +38,10 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 export default async function BoardPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Search> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const { tab, limit } = feed(sp);
-  const [{ sb, me }, d] = await Promise.all([currentUser(), boardPage(slug, tab, limit)]);
+  const [{ me }, d] = await Promise.all([currentUser(), boardPage(slug, tab, limit)]);
   if (!d) notFound();
   if (d.board.link_screen) redirect(boardHref(d.board));
   const t = TONE_CSS[d.category.tone as Tone];
-  const { data: joined } = me
-    ? await sb.from('board_members').select('board_id').eq('board_id', d.board.id).eq('user_id', me.userId).maybeSingle()
-    : { data: null };
 
   return (
     <div className="px" style={{ paddingTop: 28 }}>
@@ -137,7 +134,7 @@ export default async function BoardPage({ params, searchParams }: { params: Prom
             <div style={{ fontSize: 13.5, color: 'var(--color-neutral-700)' }}>
               {n(d.board.member_count)} members · <OnlineCount board={slug} /> online
             </div>
-            <JoinBoard boardId={d.board.id} joined={!!joined} />
+            <JoinBoard boardId={d.board.id} joined={!!me && d.joined} />
           </div>
           {d.children.length > 0 && (
             <div>

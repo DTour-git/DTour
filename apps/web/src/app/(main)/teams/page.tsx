@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { dayNum, deadlineText, flair, getTeams, matchesSkills, monthShort } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { currentSession, currentUser } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { Avatar, Tag } from '@/components/ui';
 import { AskToJoin } from '@/components/Toggles';
@@ -19,8 +19,8 @@ const CATS: [string, string, string][] = [
 
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ cat?: string; mine?: string }> }) {
   const { cat, mine } = await searchParams;
-  const { sb, me } = await currentUser();
-  const d = await getTeams(sb, me?.userId ?? null);
+  const { sb, user } = await currentSession();
+  const [{ me }, d] = await Promise.all([currentUser(), getTeams(sb, user?.userId ?? null)]);
   const skills = me?.profile.skills ?? [];
   let teams = cat ? d.teams.filter((t) => t.category === cat) : d.teams;
   if (mine) teams = teams.filter((t) => matchesSkills(t, skills));
