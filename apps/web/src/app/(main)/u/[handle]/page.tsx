@@ -279,7 +279,9 @@ export default async function ProfilePage({
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {d.karmaBreakdown.length > 0 && (
             <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '20px 22px' }}>
-              <h4 style={{ margin: '0 0 14px' }}>Where the karma comes from</h4>
+              <h2 className="h4" style={{ margin: '0 0 14px' }}>
+                Where the karma comes from
+              </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {d.karmaBreakdown.map((k, i) => (
                   <div key={k.bucket}>
@@ -305,7 +307,9 @@ export default async function ProfilePage({
           <OpenToTeams profile={p} editable={mine} />
           {d.societies.length > 0 && (
             <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '20px 22px' }}>
-              <h4 style={{ margin: '0 0 14px' }}>Societies</h4>
+              <h2 className="h4" style={{ margin: '0 0 14px' }}>
+                Societies
+              </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {d.societies.map((s) => (
                   <div key={s.society.id} style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -323,7 +327,9 @@ export default async function ProfilePage({
           )}
           {d.badges.length > 0 && (
             <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '20px 22px' }}>
-              <h4 style={{ margin: '0 0 12px' }}>Badges</h4>
+              <h2 className="h4" style={{ margin: '0 0 12px' }}>
+                Badges
+              </h2>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12.5, textAlign: 'center' }}>
                 {d.badges.map((b) => (
                   <div key={b.id} style={{ width: 72 }}>

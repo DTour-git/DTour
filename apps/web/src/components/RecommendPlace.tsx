@@ -58,6 +58,7 @@ export function RecommendPlace() {
           <input
             className="input"
             placeholder="Name — e.g. Sec-11 momo lane"
+            aria-label="Name"
             value={f.name}
             onChange={(e) => setF({ ...f, name: e.target.value })}
             style={{ height: 40 }}
@@ -65,6 +66,7 @@ export function RecommendPlace() {
           <input
             className="input"
             placeholder="Where — e.g. Rohini · after 8 pm"
+            aria-label="Where"
             value={f.where}
             onChange={(e) => setF({ ...f, where: e.target.value })}
             style={{ height: 40 }}
@@ -72,6 +74,7 @@ export function RecommendPlace() {
           <input
             className="input"
             placeholder="Price — e.g. ₹60 or ₹₹"
+            aria-label="Price"
             value={f.price}
             onChange={(e) => setF({ ...f, price: e.target.value })}
             style={{ height: 40 }}

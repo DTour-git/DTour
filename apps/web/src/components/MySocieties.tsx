@@ -14,7 +14,9 @@ export function MySocieties({ societies, myId }: { societies: MySociety[]; myId:
   return (
     <section className="px" style={{ paddingTop: 28 }}>
       <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '20px 22px' }}>
-        <h4 style={{ margin: '0 0 4px' }}>Your societies</h4>
+        <h2 className="h4" style={{ margin: '0 0 4px' }}>
+          Your societies
+        </h2>
         {societies.map((m) => (
           <div key={m.society.id} className="row-rule" style={{ padding: '12px 0' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

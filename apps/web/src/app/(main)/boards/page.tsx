@@ -47,7 +47,9 @@ export default async function BoardsPage() {
                 {pad2(c.id)}
               </CmykNum>
               <div style={{ paddingBottom: 4 }}>
-                <h3 style={{ margin: 0, color: t.heading }}>{c.name}</h3>
+                <h2 className="h3" style={{ margin: 0, color: t.heading }}>
+                  {c.name}
+                </h2>
                 <div style={{ fontSize: 14, color: 'var(--color-neutral-700)' }}>{c.subtitle}</div>
               </div>
               {ci === 0 && (
@@ -149,7 +151,9 @@ export default async function BoardsPage() {
             <section key={c.id} id={c.slug}>
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, borderBottom: `3px solid ${t.main}`, paddingBottom: 8 }}>
                 <span style={{ font: '600 34px/0.9 var(--font-heading)', color: t.strong }}>{pad2(c.id)}</span>
-                <h4 style={{ margin: 0 }}>{c.name}</h4>
+                <h2 className="h4" style={{ margin: 0 }}>
+                  {c.name}
+                </h2>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
                 {boardsIn(c.id).map((b) => (
