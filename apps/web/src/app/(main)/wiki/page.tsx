@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getWikiIndex, n, type Tone } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { currentSession } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { Halftone, SectionRule, pad2 } from '@/components/ui';
 
@@ -12,7 +12,7 @@ export const metadata = {
 // Web layout of the mobile "Wiki index" screen (the web prototype links Articles straight to an article).
 export default async function WikiIndex({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   const { topic } = await searchParams;
-  const { sb } = await currentUser();
+  const { sb } = await currentSession();
   const d = await getWikiIndex(sb);
   const cats = d.categories.filter((c) => !topic || c.slug === topic);
 

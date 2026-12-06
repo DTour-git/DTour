@@ -19,7 +19,7 @@ import {
   type ThreadCard,
   type Tone,
 } from '@dtour/shared';
-import { currentUser } from '@/lib/supabase-server';
+import { currentSession, currentUser } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { CmykNum, FlairTag, Halftone, Seal, Tag, TONE_CSS, pad2 } from '@/components/ui';
 import { threadHref } from '@/lib/routes';
@@ -41,8 +41,10 @@ function deskMeta(t: ThreadCard) {
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab: rawTab } = await searchParams;
   const tab = (TABS.find((t) => t.id === rawTab)?.id ?? 'hot') as FeedTab;
-  const { sb, me } = await currentUser();
-  const [d, config] = await Promise.all([getToday(sb, tab, me?.profile.branch_code ?? null), getConfig(sb)]);
+  const { sb } = await currentSession();
+  // Only the "My branch" tab needs the profile (for the branch) before the feed can load.
+  const branch = tab === 'branch' ? ((await currentUser()).me?.profile.branch_code ?? null) : null;
+  const [d, config] = await Promise.all([getToday(sb, tab, branch), getConfig(sb)]);
   const week = config ? weekOfSem(config.sem_start) : null;
   const f = d.featured;
 
@@ -460,7 +462,7 @@ function boardRootName(t: ThreadCard) {
 }
 
 async function AcceptedBy({ threadId }: { threadId: number }) {
-  const { sb } = await currentUser();
+  const { sb } = await currentSession();
   const { data } = await sb
     .from('threads')
     .select('accepted:replies!threads_accepted_fk(society:societies(name),author:profiles!replies_author_id_fkey(handle))')

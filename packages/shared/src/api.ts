@@ -131,15 +131,28 @@ export interface Me {
   profile: ProfileRow;
 }
 
+/** Who the session belongs to, from the JWT alone: no profile row, and normally no network. */
+export interface SessionUser {
+  userId: string;
+  email: string | null;
+}
+
 // getClaims() verifies the JWT locally with the project's cached signing keys,
 // saving the Auth round trip getUser() makes (it falls back to getUser() without WebCrypto).
-export async function getMe(sb: DB): Promise<Me | null> {
+export async function getSessionUser(sb: DB): Promise<SessionUser | null> {
   const { data } = await sb.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  const profile = must(await sb.from('profiles').select('*').eq('id', claims.sub).maybeSingle());
+  return { userId: claims.sub, email: claims.email ?? null };
+}
+
+/** The signed-in user and their profile. Pass `session` when it is already known, to skip reading the JWT again. */
+export async function getMe(sb: DB, session?: SessionUser | null): Promise<Me | null> {
+  const s = session === undefined ? await getSessionUser(sb) : session;
+  if (!s) return null;
+  const profile = must(await sb.from('profiles').select('*').eq('id', s.userId).maybeSingle());
   if (!profile) return null;
-  return { userId: claims.sub, email: claims.email ?? null, profile };
+  return { ...s, profile };
 }
 
 export async function getConfig(sb: DB): Promise<ConfigRow | null> {
@@ -148,8 +161,15 @@ export async function getConfig(sb: DB): Promise<ConfigRow | null> {
 
 /** "End-sems in 19 days" — most specific upcoming exam window for the viewer. */
 export async function getExamCountdown(sb: DB, profile: ProfileRow | null) {
-  const today = istDate();
-  const rows = must(await sb.from('exam_windows').select('*').gte('starts_on', today).order('starts_on'));
+  return pickExamCountdown(await getExamWindows(sb), profile);
+}
+
+/** Upcoming exam windows for everyone; `pickExamCountdown` chooses the viewer's. Split so the query needn't wait for the profile. */
+export async function getExamWindows(sb: DB) {
+  return must(await sb.from('exam_windows').select('*').gte('starts_on', istDate()).order('starts_on'));
+}
+
+export function pickExamCountdown(rows: Tables['exam_windows']['Row'][], profile: ProfileRow | null) {
   const pick =
     rows.find((w) => w.branch_code === profile?.branch_code && w.semester === profile?.semester) ??
     rows.find((w) => w.branch_code === profile?.branch_code && w.semester == null) ??
@@ -419,7 +439,8 @@ export async function markBoardsSeen(sb: DB, userId: string) {
 }
 
 export const PAGE_SIZE = 40;
-export async function getBoard(sb: DB, slug: string, tab: FeedTab = 'hot', limit = PAGE_SIZE) {
+/** Pass `userId` to also learn whether they joined the board (`joined`), in the same round as the threads. */
+export async function getBoard(sb: DB, slug: string, tab: FeedTab = 'hot', limit = PAGE_SIZE, userId: string | null = null) {
   // All boards and categories are small tables: load them together, then pick this board out.
   const [boards, cats] = await Promise.all([sb.from('boards').select('*'), sb.from('board_categories').select('*')]);
   const all = must(boards);
@@ -429,9 +450,14 @@ export async function getBoard(sb: DB, slug: string, tab: FeedTab = 'hot', limit
   if (!category) throw new Error(`Category ${board.category_id} for board ${board.slug} not found`);
   const desc = (id: string): string[] => all.filter((b) => b.parent_id === id).flatMap((b) => [b.id, ...desc(b.id)]);
   const ids = [board.id, ...desc(board.id)];
-  const [threads, path] = await Promise.all([listThreads(sb, { tab, boardIds: ids, limit: limit + 1 }), boardAncestors(sb, board.id, all)]);
+  const [threads, path, joined] = await Promise.all([
+    listThreads(sb, { tab, boardIds: ids, limit: limit + 1 }),
+    boardAncestors(sb, board.id, all),
+    userId ? sb.from('board_members').select('board_id').eq('board_id', board.id).eq('user_id', userId).maybeSingle() : null,
+  ]);
   return {
     board,
+    joined: !!joined?.data,
     threads: threads.slice(0, limit),
     hasMore: threads.length > limit,
     category,
@@ -1065,7 +1091,8 @@ export async function getWikiIndex(sb: DB) {
   };
 }
 
-export async function getArticle(sb: DB, slug: string, userId: string | null) {
+/** With `pendingEdits`, also returns the viewer's edits still awaiting review, in the same round as the rest. */
+export async function getArticle(sb: DB, slug: string, userId: string | null, opts: { pendingEdits?: boolean } = {}) {
   const a = must(
     await sb
       .from('wiki_articles')
@@ -1076,7 +1103,7 @@ export async function getArticle(sb: DB, slug: string, userId: string | null) {
       .maybeSingle(),
   );
   if (!a) return null;
-  const [revs, more, talk, fb] = await Promise.all([
+  const [revs, more, talk, fb, pending] = await Promise.all([
     sb
       .from('wiki_revisions')
       .select(`id,summary,delta_words,created_at,editor:profiles!wiki_revisions_editor_id_fkey(${PERSON})`)
@@ -1098,6 +1125,7 @@ export async function getArticle(sb: DB, slug: string, userId: string | null) {
       .order('created_at', { ascending: false })
       .limit(20),
     userId ? sb.from('wiki_feedback').select('useful').eq('article_id', a.id).eq('user_id', userId).maybeSingle() : null,
+    userId && opts.pendingEdits ? myPendingEdits(sb, a.id, userId) : [],
   ]);
   type Rev = { id: number; summary: string; delta_words: number | null; created_at: string; editor: PersonLite };
   const revisions = (must(revs) as unknown as Rev[]).map((r) => withAuthor(r, 'editor'));
@@ -1112,6 +1140,7 @@ export async function getArticle(sb: DB, slug: string, userId: string | null) {
     more: must(more),
     talk: (must(talk) as unknown as { id: number; body: string; created_at: string; author: PersonLite }[]).map((t) => withAuthor(t)),
     myFeedback: fb?.data?.useful ?? null,
+    pendingEdits: pending,
   };
 }
 
