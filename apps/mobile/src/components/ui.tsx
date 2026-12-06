@@ -72,14 +72,15 @@ export function Avatar({
     const t =
       society.tint === 'accent2' ? { bg: colors.accent2_100, fg: colors.accent2_800 } : { bg: colors.accent100, fg: colors.accent800 };
     return (
-      <View style={[base, { backgroundColor: t.bg }]}>
+      <View style={[base, { backgroundColor: t.bg }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Icon name={society.icon} size={size * 0.5} color={t.fg} />
       </View>
     );
   }
   const t = tint[(person?.tint as Tint) ?? 'neutral'] ?? tint.neutral;
+  // Hidden from screen readers: the handle beside it, or the surrounding control's label, names the person.
   return (
-    <View style={[base, { backgroundColor: t.bg }]}>
+    <View style={[base, { backgroundColor: t.bg }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <T size={Math.max(9, size * 0.36)} w={600} color={t.fg}>
         {label ?? initials(person?.handle ?? '?')}
       </T>
@@ -169,7 +170,7 @@ export function Halftone({
 }
 
 export function Seal({ size = 14 }: { size?: number }) {
-  return <Icon name="seal-check" size={size} color={colors.accent} />;
+  return <Icon name="seal-check" size={size} color={colors.accent} label="Verified" />;
 }
 
 export function IconBtn({
@@ -179,6 +180,8 @@ export function IconBtn({
   size = 24,
   label,
   weight,
+  selected,
+  disabled,
 }: {
   name: string;
   onPress?: () => void;
@@ -187,13 +190,18 @@ export function IconBtn({
   /** What a screen reader says, e.g. "Search". Required: an icon's file name is not a label. */
   label: string;
   weight?: 'duotone' | 'fill';
+  /** For toggles (Save, Like…): announced as "selected" when on. */
+  selected?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={selected === undefined && !disabled ? undefined : { selected, disabled: !!disabled }}
       style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
     >
       <Icon name={name} size={size} color={color} weight={weight} />
@@ -253,11 +261,14 @@ export function Pill({
   active,
   onPress,
   tone,
+  a11yLabel,
 }: {
   label: string;
   active?: boolean;
   onPress?: () => void;
   tone?: 'accent' | 'accent2' | 'neutral' | 'surface';
+  /** What a screen reader says when the visible label isn't enough, e.g. "Remove tag dsa" for "dsa ×". */
+  a11yLabel?: string;
 }) {
   const t =
     tone === 'accent'
@@ -271,6 +282,7 @@ export function Pill({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
       accessibilityState={{ selected: !!active }}
       style={{ height: 36, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 2, backgroundColor: active ? colors.text : t.bg }}
     >
@@ -337,6 +349,8 @@ export function PrimaryBtn({
   height = 44,
   style,
   disabled,
+  a11yLabel,
+  selected,
 }: {
   label: string;
   icon?: string;
@@ -345,12 +359,18 @@ export function PrimaryBtn({
   height?: number;
   style?: ViewStyle;
   disabled?: boolean;
+  /** What a screen reader says when the visible label isn't enough (e.g. it has a ✓ or lacks context). */
+  a11yLabel?: string;
+  /** For toggles such as RSVP: announced as "selected" when on. */
+  selected?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
+      accessibilityState={{ disabled: !!disabled, selected }}
       style={({ pressed }) => [
         {
           height,

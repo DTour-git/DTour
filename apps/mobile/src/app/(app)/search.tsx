@@ -55,6 +55,7 @@ export default function Search() {
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="dsa pyq, @riya, #placements"
+          accessibilityLabel="Search DTour"
           placeholderTextColor={colors.neutral700}
           style={{ flex: 1, minWidth: 0, height: 44, fontFamily: fonts.regular, fontSize: 18, color: colors.text }}
         />
@@ -134,7 +135,13 @@ export default function Search() {
           <View style={{ paddingVertical: 28, paddingHorizontal: 20 }}>
             <T size={15} color={colors.neutral700}>
               Nothing matches.{' '}
-              <T size={15} w={600} color={colors.accent700} onPress={() => router.replace({ pathname: '/new', params: { title: q } })}>
+              <T
+                size={15}
+                w={600}
+                color={colors.accent700}
+                accessibilityRole="link"
+                onPress={() => router.replace({ pathname: '/new', params: { title: q } })}
+              >
                 Ask it as a new thread →
               </T>
             </T>

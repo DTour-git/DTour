@@ -101,6 +101,7 @@ export default function Mod() {
             {r.author && r.author.handle !== DELETED_PERSON.handle && (
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ expanded: suspending === r.key }}
                 onPress={() => setSuspending(suspending === r.key ? null : r.key)}
                 style={{ marginTop: 10, alignSelf: 'flex-start' }}
               >
@@ -212,6 +213,7 @@ function Note({ value, onChange }: { value: string; onChange: (v: string) => voi
       value={value}
       onChangeText={onChange}
       placeholder="Note to the author (optional)"
+      accessibilityLabel="Note to the author (optional)"
       placeholderTextColor={colors.neutral700}
       style={{
         marginTop: 10,

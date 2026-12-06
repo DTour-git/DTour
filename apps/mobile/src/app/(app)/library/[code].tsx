@@ -114,7 +114,7 @@ export default function SubjectFiles() {
       <AppBar
         title={`${s.code} · ${s.name}`}
         subtitle={`${s.branch_code} › Sem ${s.semester}`}
-        right={<IconBtn name="bookmark-simple" label="Save" />}
+        right={<IconBtn name="bookmark-simple" label="Save" disabled />}
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
         <View style={{ paddingHorizontal: 20 }}>

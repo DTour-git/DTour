@@ -72,7 +72,7 @@ export default function WikiIndex() {
                   title={c.name}
                   tone={c.tone === 'ink' ? 'neutral' : (c.tone as Tone)}
                   right={
-                    <Pressable accessibilityRole="button" onPress={() => setTopic(c.id)}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`See all ${c.name} guides`} onPress={() => setTopic(c.id)}>
                       <T size={12.5} color={colors.neutral700}>
                         See all
                       </T>
@@ -93,7 +93,7 @@ export default function WikiIndex() {
                         {a.title}
                       </T>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
-                        {a.checked_at && <Icon name="shield-check" size={14} color={colors.accent} />}
+                        {a.checked_at && <Icon name="shield-check" size={14} color={colors.accent} label="Checked" />}
                         <T size={12} color={colors.neutral700}>
                           {a.editor_count} editors · {a.read_minutes} min
                         </T>

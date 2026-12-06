@@ -233,7 +233,7 @@ export default function Today() {
           <T size={21} w={600}>
             From the boards
           </T>
-          <Pressable accessibilityRole="button" onPress={() => router.navigate('/boards')} hitSlop={10}>
+          <Pressable accessibilityRole="link" accessibilityLabel="All boards" onPress={() => router.navigate('/boards')} hitSlop={10}>
             <T size={13.5} w={600} color={colors.accent700}>
               All →
             </T>

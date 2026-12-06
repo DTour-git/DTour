@@ -26,6 +26,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
+import { countLabel, voteLabel } from '@/lib/a11y';
 import { usePresence } from '@/lib/presence';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
@@ -275,6 +276,7 @@ export default function Thread() {
             <Pressable
               onPress={vote}
               accessibilityRole="button"
+              accessibilityLabel={voteLabel(data.myVote === 1, t.score)}
               accessibilityState={{ selected: data.myVote === 1 }}
               style={{
                 flexDirection: 'row',
@@ -296,7 +298,11 @@ export default function Thread() {
                 {n(t.score)}
               </T>
             </Pressable>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 44, paddingHorizontal: 12 }}>
+            <View
+              accessible
+              accessibilityLabel={countLabel(Math.max(t.reply_count, data.replyCount), 'reply', 'replies')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 44, paddingHorizontal: 12 }}
+            >
               <Icon name="chat-circle" size={20} color={colors.neutral700} />
               <T size={14} color={colors.neutral700}>
                 {n(Math.max(t.reply_count, data.replyCount))}
@@ -306,6 +312,7 @@ export default function Thread() {
               <IconBtn
                 name="bookmark-simple"
                 label="Save"
+                selected={data.saved}
                 onPress={save}
                 color={data.saved ? colors.accent : colors.text}
                 weight={data.saved ? 'fill' : 'duotone'}
@@ -357,6 +364,7 @@ export default function Thread() {
             <Pressable
               accessibilityRole="button"
               onPress={() => setReplyTo(null)}
+              accessibilityLabel={`Cancel reply to ${atHandle(replyTo.author)}`}
               style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}
             >
               <T size={12.5} color={colors.neutral700}>
@@ -372,6 +380,7 @@ export default function Thread() {
               value={draft}
               onChangeText={setDraft}
               placeholder={me ? 'Add a reply…' : 'Sign in to reply'}
+              accessibilityLabel={replyTo ? `Reply to ${atHandle(replyTo.author)}` : 'Reply'}
               onFocus={() => {
                 if (!me) requireMe();
               }}
@@ -479,6 +488,8 @@ function Reply({
     <View style={{ flexDirection: 'row', gap: 4, marginTop: 2, marginLeft: -10 }}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={voteLabel(v === 1, s)}
+        accessibilityState={{ selected: v === 1 }}
         onPress={vote}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 10 }}
       >
@@ -494,6 +505,7 @@ function Reply({
       </Pressable>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={`Reply to ${r.society ? r.society.name : atHandle(r.author)}`}
         onPress={() => onReply(r)}
         style={{ height: 36, paddingHorizontal: 10, justifyContent: 'center' }}
       >
@@ -610,7 +622,8 @@ function Poll({
         const pct = total ? Math.round((o.votes / total) * 100) : 0;
         return (
           <Pressable
-            accessibilityRole="button"
+            accessibilityRole="radio"
+            accessibilityState={{ checked: sel === o.id }}
             key={o.id}
             onPress={() => pick(o.id)}
             style={{

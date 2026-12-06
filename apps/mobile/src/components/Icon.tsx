@@ -100,7 +100,16 @@ import { VideoIcon } from 'phosphor-react-native/src/icons/Video';
 import { WarningIcon } from 'phosphor-react-native/src/icons/Warning';
 import { XIcon } from 'phosphor-react-native/src/icons/X';
 
-type P = { size?: number; color?: string; weight?: 'duotone' | 'fill' | 'regular' | 'bold' };
+type P = {
+  size?: number;
+  color?: string;
+  weight?: 'duotone' | 'fill' | 'regular' | 'bold';
+  accessible?: boolean;
+  accessibilityLabel?: string;
+  accessibilityRole?: 'image';
+  accessibilityElementsHidden?: boolean;
+  importantForAccessibility?: 'auto' | 'yes' | 'no' | 'no-hide-descendants';
+};
 const MAP: Record<string, ComponentType<P>> = {
   'arrow-bend-down-right': ArrowBendDownRightIcon,
   'arrow-fat-down': ArrowFatDownIcon,
@@ -207,12 +216,27 @@ export function Icon({
   size = 20,
   color = colors.text,
   weight = 'duotone',
+  label,
 }: {
   name: string;
   size?: number;
   color?: string;
   weight?: P['weight'];
+  /** Only for icons that mean something on their own (e.g. the verified seal). Others stay hidden. */
+  label?: string;
 }) {
   const C = MAP[name] ?? ChatCircleIcon;
-  return <C size={size} color={color} weight={weight} />;
+  // Icons are decorative by default: the control around them carries the label (IconBtn's `label`,
+  // a Pressable's accessibilityLabel or its text), so screen readers skip the drawing itself.
+  if (label) return <C size={size} color={color} weight={weight} accessible accessibilityRole="image" accessibilityLabel={label} />;
+  return (
+    <C
+      size={size}
+      color={color}
+      weight={weight}
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
 }
