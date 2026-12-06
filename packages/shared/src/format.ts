@@ -119,7 +119,8 @@ export function istInput(iso: string | Date): string {
 export function fromIstInput(s: string): string | null {
   const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})$/.exec(s.trim());
   const d = m ? new Date(`${m[1]}T${m[2]}:00+05:30`) : null;
-  return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null;
+  // Date quietly rolls 30 Feb over to 2 Mar and 24:00 to the next day: only accept a real date and time.
+  return d && !Number.isNaN(d.getTime()) && istInput(d) === `${m![1]}T${m![2]}` ? d.toISOString() : null;
 }
 
 export function daysBetween(fromIsoDate: string, toIsoDate: string): number {
@@ -158,7 +159,8 @@ export function compact(v: number | null | undefined): string {
 export function fileSize(bytes: number | null | undefined): string {
   const b = bytes ?? 0;
   if (b <= 0) return '';
-  if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
+  const kb = Math.max(1, Math.round(b / 1024));
+  if (kb < 1024) return `${kb} KB`;
   return `${(b / (1024 * 1024)).toFixed(1)} MB`;
 }
 
@@ -184,8 +186,9 @@ export function initials(handleOrName: string): string {
     .replace(/^@/, '')
     .split(/[\s._\-[\]]+/)
     .filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return handleOrName.replace(/^@/, '').slice(0, 2).toUpperCase();
+  // Array.from splits by code point, so an emoji is never cut into half a surrogate pair.
+  if (parts.length >= 2) return (Array.from(parts[0])[0] + Array.from(parts[1])[0]).toUpperCase();
+  return Array.from(handleOrName.replace(/^@/, '')).slice(0, 2).join('').toUpperCase();
 }
 
 /** Team deadline: "3 days left", "1 week left", or a custom label. */

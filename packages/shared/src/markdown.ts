@@ -21,7 +21,7 @@ export type Block =
   | { t: 'math'; v: string }
   | { t: 'img'; src: string; alt: string };
 
-const INLINE = /(\\\$|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\$(?!\$|\s)(?:\\.|[^$\\\n])+?\$|\[[^\]]+\]\([^)\s]+\))/g;
+const INLINE = /(\\\$|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\$(?!\$|\s)(?:\\.|[^$\\\n])+?\$|\[[^[\]]+\]\([^)\s]+\))/g;
 
 export function inline(src: string): Inline[] {
   const out: Inline[] = [];
@@ -81,7 +81,7 @@ export function splitMentions(src: string): Inline[] {
 export function slugify(s: string): string {
   return s
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '');
 }
 
@@ -227,10 +227,10 @@ export function markdownExcerpt(md: string, max = 180): Inline[] {
 /** Plain-text excerpt for previews. */
 export function plain(md: string, max = 200): string {
   const s = md
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/!\[[^[\]]*\]\([^()]*\)/g, '')
+    .replace(/\]\([^()]*\)/g, ']')
     .replace(/[#>*`$\[\]]/g, '')
-    .replace(/\(([^)]+)\)/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  return s.length > max ? s.slice(0, max - 1) + '…' : s;
+  return s.length > max ? s.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '') + '…' : s;
 }

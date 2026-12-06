@@ -1,0 +1,224 @@
+// Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
+import { describe, expect, it, vi } from 'vitest';
+import {
+  DELETED_PERSON,
+  IMAGE_MIME_TYPES,
+  LIBRARY_FILE_ACCEPT,
+  LIBRARY_MIME_TYPES,
+  SUSPENSION_DAYS,
+  atHandle,
+  hotness,
+  listThreads,
+  saveCampusItem,
+  suspendedWho,
+  suspensionActive,
+  uploadImage,
+} from './api';
+
+type DB = Parameters<typeof listThreads>[0];
+
+describe('suspensionActive', () => {
+  const now = Date.parse('2026-12-01T12:00:00Z');
+  it('is active until the end time, then not', () => {
+    expect(suspensionActive({ lifted_at: null, ends_at: '2026-12-01T12:00:00.001Z' }, now)).toBe(true);
+    expect(suspensionActive({ lifted_at: null, ends_at: '2026-12-01T12:00:00Z' }, now)).toBe(false);
+    expect(suspensionActive({ lifted_at: null, ends_at: '2026-11-30T12:00:00Z' }, now)).toBe(false);
+  });
+  it('an indefinite suspension stays active; a lifted one never is', () => {
+    expect(suspensionActive({ lifted_at: null, ends_at: null }, now)).toBe(true);
+    expect(suspensionActive({ lifted_at: '2026-11-01T00:00:00Z', ends_at: null }, now)).toBe(false);
+    expect(suspensionActive({ lifted_at: '2026-11-01T00:00:00Z', ends_at: '2027-01-01T00:00:00Z' }, now)).toBe(false);
+  });
+  it('the moderator choices are 1, 7, 30 days or indefinitely', () => {
+    expect(SUSPENSION_DAYS.map(([d]) => d)).toEqual([1, 7, 30, null]);
+  });
+});
+
+describe('suspendedWho', () => {
+  const person = { ...DELETED_PERSON, id: 'u1', handle: 'aarav.k' };
+  it('names a current member with @', () => {
+    expect(suspendedWho({ user: person, former_handle: null })).toBe('@aarav.k');
+    expect(suspendedWho({ user: person, former_handle: 'old' })).toBe('@aarav.k');
+  });
+  it('names a deleted account by its former handle', () => {
+    expect(suspendedWho({ user: null, former_handle: 'gone.now' })).toBe('@gone.now (account deleted)');
+  });
+  it('falls back to the deleted-user placeholder with no @', () => {
+    expect(suspendedWho({ user: null, former_handle: null })).toBe('[deleted user]');
+    expect(suspendedWho({ user: null, former_handle: '' })).toBe('[deleted user]');
+    expect(atHandle(DELETED_PERSON)).toBe('[deleted user]');
+  });
+});
+
+describe('hotness', () => {
+  it('is zero for a thread with no votes or replies, and negative for a downvoted one', () => {
+    const created_at = new Date().toISOString();
+    expect(hotness({ score: 0, reply_count: 0, created_at })).toBe(0);
+    expect(hotness({ score: -3, reply_count: 0, created_at })).toBeLessThan(0);
+  });
+  it('counts a reply as half a vote', () => {
+    const created_at = new Date(Date.now() - 5 * 3600e3).toISOString();
+    expect(hotness({ score: 0, reply_count: 2, created_at })).toBeCloseTo(hotness({ score: 1, reply_count: 0, created_at }), 10);
+  });
+});
+
+describe('listThreads view model', () => {
+  // A chainable fake query: every filter returns itself, awaiting it gives `rows`.
+  const fake = (rows: unknown[]) => {
+    const calls: [string, unknown[]][] = [];
+    const q: Record<string, unknown> = {};
+    for (const m of ['select', 'neq', 'eq', 'in', 'or', 'gte', 'order', 'limit']) {
+      q[m] = (...args: unknown[]) => (calls.push([m, args]), q);
+    }
+    q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(ok);
+    return { sb: { from: () => q } as unknown as DB, calls };
+  };
+  const row = (id: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    kind: 'discussion',
+    score: 0,
+    reply_count: 0,
+    created_at: new Date().toISOString(),
+    author: { handle: 'a' },
+    poll_options: [],
+    ...extra,
+  });
+
+  it("gives a poll its leading option's rounded share, and none when nobody has voted", async () => {
+    const { sb } = fake([
+      row(1, { kind: 'poll', poll_options: [{ votes: 1 }, { votes: 2 }] }),
+      row(2, { kind: 'poll', poll_options: [{ votes: 0 }, { votes: 0 }] }),
+      row(3, { kind: 'poll', poll_options: [] }),
+      row(4, { kind: 'poll', poll_options: [{ votes: 5 }, { votes: 5 }] }),
+      row(5, { kind: 'poll', poll_options: undefined }),
+    ]);
+    const out = await listThreads(sb, { tab: 'new' });
+    expect(out.map((t) => [t.id, t.poll_pct])).toEqual([
+      [1, 67],
+      [2, null],
+      [3, null],
+      [4, 50],
+      [5, null],
+    ]);
+  });
+
+  it('drops the embedded poll_options from every row, and leaves non-polls without a share', async () => {
+    const { sb } = fake([row(1)]);
+    const [t] = await listThreads(sb, { tab: 'new' });
+    expect(t).not.toHaveProperty('poll_options');
+    expect(t).not.toHaveProperty('poll_pct');
+  });
+
+  it('shows a deleted author as [deleted user]', async () => {
+    const { sb } = fake([row(1, { author: null })]);
+    const [t] = await listThreads(sb, { tab: 'new' });
+    expect(t.author).toEqual(DELETED_PERSON);
+  });
+
+  it('hot asks for at least 40 rows and keeps the hottest `limit`', async () => {
+    const old = new Date(Date.now() - 48 * 3600e3).toISOString();
+    const { sb, calls } = fake([row(1, { score: 10, created_at: old }), row(2, { score: 10 }), row(3, { score: 1 })]);
+    const out = await listThreads(sb, { limit: 2 });
+    expect(calls.find(([m]) => m === 'limit')?.[1]).toEqual([40]);
+    expect(out.map((t) => t.id)).toEqual([2, 3]);
+  });
+
+  it('an empty feed is an empty list', async () => {
+    expect(await listThreads(fake([]).sb, { tab: 'top' })).toEqual([]);
+  });
+});
+
+describe('uploadImage checks before uploading', () => {
+  const fake = () => {
+    const upload = vi.fn().mockResolvedValue({ error: null });
+    const sb = {
+      storage: {
+        from: () => ({ upload, getPublicUrl: (p: string) => ({ data: { publicUrl: `https://x.supabase.co/m/${p}` } }) }),
+      },
+    } as unknown as DB;
+    return { sb, upload };
+  };
+  const tiny = new ArrayBuffer(10);
+
+  it.each(['image/svg+xml', 'text/html', 'application/pdf', ''])('refuses %j', async (type) => {
+    const { sb, upload } = fake();
+    await expect(uploadImage(sb, 'u1', tiny, 'a.png', type)).rejects.toThrow(/PNG, JPEG, WebP, GIF or HEIC/);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('refuses anything over 10 MB, Blob or ArrayBuffer', async () => {
+    const { sb, upload } = fake();
+    await expect(uploadImage(sb, 'u1', new ArrayBuffer(10 * 1048576 + 1), 'a.png', 'image/png')).rejects.toThrow(/10 MB/);
+    await expect(uploadImage(sb, 'u1', { size: 10 * 1048576 + 1 } as Blob, 'a.png', 'image/png')).rejects.toThrow(/10 MB/);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('accepts exactly 10 MB and a content type in any case with spaces', async () => {
+    const { sb, upload } = fake();
+    await uploadImage(sb, 'u1', new ArrayBuffer(10 * 1048576), 'a.png', ' IMAGE/PNG ');
+    expect(upload.mock.calls[0][2]).toEqual({ contentType: 'image/png', upsert: false });
+  });
+
+  it('stores the file under the uploader with a cleaned-up, lowercased extension', async () => {
+    const { sb, upload } = fake();
+    const url = await uploadImage(sb, 'u1', tiny, 'फ़ोटो.J"P<G', 'image/jpeg');
+    const path = upload.mock.calls[0][0] as string;
+    expect(path).toMatch(/^u1\/\d+-[a-z0-9]{1,6}\.jpg$/);
+    expect(url).toBe(`https://x.supabase.co/m/${path}`);
+  });
+
+  it('falls back to .jpg when the extension has nothing usable', async () => {
+    const { sb, upload } = fake();
+    await uploadImage(sb, 'u1', tiny, 'photo.😀', 'image/jpeg');
+    expect(upload.mock.calls[0][0]).toMatch(/\.jpg$/);
+  });
+
+  it('IMAGE_MIME_TYPES has no SVG (it can carry script)', () => {
+    expect(IMAGE_MIME_TYPES.some((t) => t.includes('svg'))).toBe(false);
+  });
+});
+
+describe('library file types', () => {
+  it('the accept list and MIME list match and have no duplicates', () => {
+    expect(LIBRARY_FILE_ACCEPT).toBe('.pdf,.zip,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg');
+    expect(new Set(LIBRARY_MIME_TYPES).size).toBe(LIBRARY_MIME_TYPES.length);
+    expect(LIBRARY_MIME_TYPES).toContain('image/jpeg');
+  });
+});
+
+describe('saveCampusItem validation', () => {
+  // Validation runs before any request; a client that throws proves nothing was sent.
+  const sb = new Proxy({}, { get: () => () => expect.fail('no request should be made') }) as unknown as DB;
+  const save = (kind: Parameters<typeof saveCampusItem>[1], v: Record<string, string>, id: string | null = null) =>
+    saveCampusItem(sb, kind, id, v);
+
+  it('events need a real start time and a title, and the end after the start', async () => {
+    await expect(save('event', { starts_at: '', title: 'x' })).rejects.toThrow('Start time must look like 2026-11-24 14:30.');
+    await expect(save('event', { starts_at: '2026-02-30 10:00', title: 'x' })).rejects.toThrow(/Start time must look like/);
+    await expect(save('event', { starts_at: '2026-11-24 14:30', title: '   ' })).rejects.toThrow('Title is required.');
+    await expect(save('event', { starts_at: '2026-11-24 14:30', ends_at: '2026-11-24 14:30', title: 'x' })).rejects.toThrow(
+      'The end time must be after the start.',
+    );
+    await expect(save('event', { starts_at: '2026-11-24 14:30', ends_at: 'soon', title: 'x' })).rejects.toThrow(/End time must look like/);
+  });
+
+  it('ids must be whole numbers', async () => {
+    await expect(save('event', { starts_at: '2026-11-24 14:30', title: 'x', thread_id: '1.5' })).rejects.toThrow(
+      'Thread id must be a whole number.',
+    );
+    await expect(save('exam', { label: 'Mid-sem', starts_on: '2026-10-01', semester: 'three' })).rejects.toThrow(
+      'Semester must be a whole number.',
+    );
+  });
+
+  it('dates must be YYYY-MM-DD', async () => {
+    await expect(save('exam', { label: 'Mid-sem', starts_on: '1/10/2026' })).rejects.toThrow('Start date must look like 2026-12-01.');
+    await expect(save('deadline', { title: 'Fees', on_date: '' })).rejects.toThrow('Date must look like 2026-12-01.');
+  });
+
+  it('societies need a known tint, and a lead when new', async () => {
+    await expect(save('society', { name: 'X', tint: 'red' })).rejects.toThrow('Tint must be accent, accent2 or neutral.');
+    await expect(save('society', { name: 'X' })).rejects.toThrow('A new society needs its first lead.');
+    await expect(save('society', { name: '', lead: '' }, 's1')).rejects.toThrow('Name is required.');
+  });
+});
