@@ -109,6 +109,7 @@ export function UploadSheet({
           value={title}
           onChangeText={setTitle}
           placeholder="Title — e.g. Unit 4 notes, handwritten"
+          accessibilityLabel="Title"
           placeholderTextColor={colors.neutral700}
           style={{
             height: 44,

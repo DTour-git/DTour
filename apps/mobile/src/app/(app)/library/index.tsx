@@ -39,7 +39,8 @@ export default function Library() {
             {data ? `${n(data.totals.notes)} notes · ${n(data.totals.pyqs)} PYQs · ${n(data.totals.labs)} lab files` : ' '}
           </T>
           <Pressable
-            accessibilityRole="link"
+            accessibilityRole="button"
+            accessibilityLabel="Search subjects"
             onPress={() => router.push({ pathname: '/search', params: { q: 'lib:' } })}
             style={{
               flexDirection: 'row',

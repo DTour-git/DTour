@@ -221,13 +221,15 @@ export default function Lounge() {
       <View style={{ borderBottomWidth: 1, borderBottomColor: colors.divider }}>
         <ScrollView
           horizontal
+          accessibilityRole="tablist"
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 18, paddingHorizontal: 20, paddingTop: 6 }}
         >
           {rooms?.map((r) => (
             <Pressable
-              accessibilityRole="button"
+              accessibilityRole="tab"
               accessibilityState={{ selected: r.slug === room }}
+              accessibilityLabel={`${r.label}${r.slug !== room && unread[r.slug] ? `, ${unread[r.slug]} unread` : ''}`}
               key={r.slug}
               onPress={() => setRoom(r.slug)}
               style={{
@@ -317,6 +319,16 @@ export default function Lounge() {
               onLongPress={() => openMenu(m)}
               delayLongPress={350}
               accessibilityHint="Long-press for more actions"
+              // The message is one element for VoiceOver/TalkBack, so its menu and the promoted-thread
+              // link (a nested Pressable a screen reader can't reach on its own) are offered as actions.
+              accessibilityActions={[
+                { name: 'longpress', label: 'More actions' },
+                ...(m.promoted ? [{ name: 'openThread', label: 'Open thread' }] : []),
+              ]}
+              onAccessibilityAction={(e) => {
+                if (e.nativeEvent.actionName === 'longpress') openMenu(m);
+                else if (e.nativeEvent.actionName === 'openThread' && m.promoted) router.push(`/thread/${m.promoted.id}`);
+              }}
               style={{ flexDirection: 'row', gap: 10, opacity: m.pending ? 0.6 : 1 }}
             >
               <Avatar
@@ -380,6 +392,7 @@ export default function Lounge() {
             onChangeText={setDraft}
             onSubmitEditing={send}
             returnKeyType="send"
+            accessibilityLabel={room === 'global' ? 'Message all of DTU' : `Message ${current?.label ?? ''}`}
             placeholder={
               !viewer ? 'Sign in to join the conversation' : room === 'global' ? 'Message all of DTU' : `Message ${current?.label ?? ''}`
             }

@@ -5,6 +5,7 @@ import { colors, getArticle, headings, n, parse, setWikiFeedback } from '@dtour/
 import { supabase } from '@/lib/supabase';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
+import { countLabel } from '@/lib/a11y';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
 import { Markdown } from '@/components/Markdown';
@@ -48,7 +49,7 @@ export default function Article() {
         title={`${a.board?.name ?? 'Campus'} · Wiki`}
         right={
           <>
-            <IconBtn name="clock-counter-clockwise" label="History" />
+            <IconBtn name="clock-counter-clockwise" label="History" disabled />
             <IconBtn name="share-network" label="Share" onPress={() => Share.share({ message: `${a.title} — DTour Wiki` })} />
           </>
         }
@@ -63,7 +64,7 @@ export default function Article() {
           </T>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
-          <View style={{ flexDirection: 'row' }}>
+          <View style={{ flexDirection: 'row' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {data.editors[0] && <Avatar person={data.editors[0]} size={26} />}
             {others > 0 && (
               <View style={{ marginLeft: -7 }}>
@@ -87,6 +88,8 @@ export default function Article() {
           <View style={{ marginTop: 16, backgroundColor: colors.surface, borderRadius: 2 }}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={`On this page: ${toc[0].text}`}
+              accessibilityState={{ expanded: tocOpen }}
               onPress={() => setTocOpen(!tocOpen)}
               style={{ height: 44, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
             >
@@ -146,6 +149,8 @@ export default function Article() {
       >
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={`Useful, ${countLabel(a.useful_count, 'person', 'people')} found this useful`}
+          accessibilityState={{ selected: data.myFeedback === true }}
           onPress={useful}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 44, paddingHorizontal: 12 }}
         >

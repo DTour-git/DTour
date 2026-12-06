@@ -20,6 +20,7 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
       tabBar={({ state, navigateToTab, emitter }) => (
         <View
+          accessibilityRole="tablist"
           style={{
             flexDirection: 'row',
             justifyContent: 'space-around',

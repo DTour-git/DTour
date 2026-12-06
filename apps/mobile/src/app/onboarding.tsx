@@ -78,6 +78,7 @@ export default function Onboarding() {
           <TextInput
             value={handle}
             onChangeText={(v) => setHandle(v.toLowerCase())}
+            accessibilityLabel="Handle"
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={24}

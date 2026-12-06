@@ -5,6 +5,11 @@ type PhosphorIcon = (props: {
   size?: number;
   color?: string;
   weight?: 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone';
+  accessible?: boolean;
+  accessibilityLabel?: string;
+  accessibilityRole?: 'image';
+  accessibilityElementsHidden?: boolean;
+  importantForAccessibility?: 'auto' | 'yes' | 'no' | 'no-hide-descendants';
 }) => React.ReactElement;
 export declare const ArrowBendDownRightIcon: PhosphorIcon;
 export declare const ArrowFatDownIcon: PhosphorIcon;

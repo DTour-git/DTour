@@ -88,7 +88,13 @@ export default function Societies() {
                   <T size={12.5} color={colors.accent2_800} style={{ flex: 1 }}>
                     {p.society.name} · {n(p.rsvp_count)} {p.rsvp_word}
                   </T>
-                  <PrimaryBtn label={going ? 'Going ✓' : "I'm going"} height={40} onPress={() => rsvp(p.id)} />
+                  <PrimaryBtn
+                    label={going ? 'Going ✓' : "I'm going"}
+                    a11yLabel={`Going to ${p.title}`}
+                    selected={going}
+                    height={40}
+                    onPress={() => rsvp(p.id)}
+                  />
                 </View>
               </View>
             );
@@ -113,6 +119,7 @@ export default function Societies() {
                 {p.kind === 'recruiting' ? (
                   <PrimaryBtn
                     label="Apply"
+                    a11yLabel={`Apply to ${p.society.name}`}
                     secondary
                     height={36}
                     onPress={() =>
@@ -123,7 +130,14 @@ export default function Societies() {
                   />
                 ) : (
                   p.kind !== 'talk' && (
-                    <PrimaryBtn label={going ? 'Going ✓' : 'RSVP'} secondary={!going} height={36} onPress={() => rsvp(p.id)} />
+                    <PrimaryBtn
+                      label={going ? 'Going ✓' : 'RSVP'}
+                      a11yLabel={`RSVP to ${p.title}`}
+                      selected={going}
+                      secondary={!going}
+                      height={36}
+                      onPress={() => rsvp(p.id)}
+                    />
                   )
                 )}
               </View>

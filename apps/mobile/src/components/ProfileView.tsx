@@ -282,12 +282,13 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
         )}
         <ScrollView
           horizontal
+          accessibilityRole="tablist"
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 20, marginTop: 22, borderBottomWidth: 1, borderBottomColor: colors.divider }}
         >
           {(['activity', 'threads', ...(mine ? ['saved', 'drafts'] : []), 'library'] as const).map((k) => (
             <Pressable
-              accessibilityRole="button"
+              accessibilityRole="tab"
               accessibilityState={{ selected: tab === k }}
               key={k}
               onPress={() => setTab(k as typeof tab)}
@@ -498,14 +499,23 @@ function EditProfile({
           value={bio}
           onChangeText={setBio}
           placeholder="Bio"
+          accessibilityLabel="Bio"
           placeholderTextColor={colors.neutral700}
         />
-        <TextInput style={input} value={hostel} onChangeText={setHostel} placeholder="Hostel" placeholderTextColor={colors.neutral700} />
+        <TextInput
+          style={input}
+          value={hostel}
+          onChangeText={setHostel}
+          placeholder="Hostel"
+          accessibilityLabel="Hostel"
+          placeholderTextColor={colors.neutral700}
+        />
         <TextInput
           style={input}
           value={skills}
           onChangeText={setSkills}
           placeholder="Skills, comma separated"
+          accessibilityLabel="Skills, comma separated"
           placeholderTextColor={colors.neutral700}
         />
         <TextInput
@@ -514,6 +524,7 @@ function EditProfile({
           onChangeText={setSem}
           keyboardType="number-pad"
           placeholder="Semester (1–8)"
+          accessibilityLabel="Semester (1–8)"
           placeholderTextColor={colors.neutral700}
         />
         {error ? (

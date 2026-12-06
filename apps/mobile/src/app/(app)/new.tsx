@@ -425,6 +425,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 value={summary}
                 onChangeText={setSummary}
                 placeholder="What did you change? e.g. added IT lab tips"
+                accessibilityLabel="What did you change?"
                 placeholderTextColor={colors.neutral700}
                 style={input}
               />
@@ -434,6 +435,8 @@ function Composer({ me }: { me: ProfileRow }) {
             <>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={board ? `Board: ${board.path.slice(1).join(', ')}` : 'Pick a board'}
+                accessibilityState={{ expanded: picking }}
                 onPress={() => setPicking(!picking)}
                 style={{
                   flexDirection: 'row',
@@ -494,6 +497,7 @@ function Composer({ me }: { me: ProfileRow }) {
             value={title}
             onChangeText={(v) => setTitle(v.slice(0, 140))}
             placeholder="A clear, specific title"
+            accessibilityLabel="Title"
             placeholderTextColor={colors.neutral600}
             multiline
             style={{
@@ -536,11 +540,12 @@ function Composer({ me }: { me: ProfileRow }) {
                   value={o}
                   onChangeText={(v) => setOpts(opts.map((x, k) => (k === i ? v : x)))}
                   placeholder={`Option ${i + 1}`}
+                  accessibilityLabel={`Option ${i + 1}`}
                   placeholderTextColor={colors.neutral700}
                   style={input}
                 />
               ))}
-              <Pressable accessibilityRole="button" onPress={() => setOpts([...opts, ''])}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Add option" onPress={() => setOpts([...opts, ''])}>
                 <T size={14} w={600} color={colors.accent700}>
                   + Add option
                 </T>
@@ -567,6 +572,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 value={eventName}
                 onChangeText={setEventName}
                 placeholder="Event / hackathon"
+                accessibilityLabel="Event / hackathon"
                 placeholderTextColor={colors.neutral700}
                 style={input}
               />
@@ -574,6 +580,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 value={deadline}
                 onChangeText={setDeadline}
                 placeholder="Applications close (YYYY-MM-DD)"
+                accessibilityLabel="Applications close, as year-month-day"
                 placeholderTextColor={colors.neutral700}
                 style={input}
               />
@@ -591,6 +598,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 value={roles}
                 onChangeText={setRoles}
                 placeholder="Open roles, comma separated"
+                accessibilityLabel="Open roles, comma separated"
                 placeholderTextColor={colors.neutral700}
                 style={input}
               />
@@ -629,6 +637,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 value={when}
                 onChangeText={setWhen}
                 placeholder="When — Fri 23 Oct · 5 pm"
+                accessibilityLabel="When"
                 placeholderTextColor={colors.neutral700}
                 style={input}
               />
@@ -636,6 +645,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 value={where}
                 onChangeText={setWhere}
                 placeholder="Where — SPS-12"
+                accessibilityLabel="Where"
                 placeholderTextColor={colors.neutral700}
                 style={input}
               />
@@ -644,6 +654,7 @@ function Composer({ me }: { me: ProfileRow }) {
                   value={starts}
                   onChangeText={setStarts}
                   placeholder="Start for reminders: YYYY-MM-DD HH:mm"
+                  accessibilityLabel="Start time for reminders"
                   placeholderTextColor={colors.neutral700}
                   style={input}
                 />
@@ -655,6 +666,7 @@ function Composer({ me }: { me: ProfileRow }) {
                   autoCapitalize="none"
                   keyboardType="url"
                   placeholder="Application link (https://…)"
+                  accessibilityLabel="Application link"
                   placeholderTextColor={colors.neutral700}
                   style={input}
                 />
@@ -707,6 +719,7 @@ function Composer({ me }: { me: ProfileRow }) {
             onChangeText={setBody}
             multiline
             placeholder="Add context. What have you tried? Which professor?"
+            accessibilityLabel="Body"
             placeholderTextColor={colors.neutral600}
             style={{
               marginTop: 16,
@@ -725,7 +738,12 @@ function Composer({ me }: { me: ProfileRow }) {
               </T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {tags.map((tag) => (
-                  <Pill key={tag} label={`${tag} ×`} onPress={() => setTags(tags.filter((item) => item !== tag))} />
+                  <Pill
+                    key={tag}
+                    label={`${tag} ×`}
+                    a11yLabel={`Remove tag ${tag}`}
+                    onPress={() => setTags(tags.filter((item) => item !== tag))}
+                  />
                 ))}
               </View>
               <TextInput
@@ -734,6 +752,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 onSubmitEditing={addTag}
                 returnKeyType="done"
                 placeholder="Add a tag"
+                accessibilityLabel="Add a tag"
                 placeholderTextColor={colors.neutral700}
                 style={input}
               />
@@ -749,6 +768,7 @@ function Composer({ me }: { me: ProfileRow }) {
                 onChangeText={setFileSubject}
                 autoCapitalize="characters"
                 placeholder="Library subject code, e.g. CO201"
+                accessibilityLabel="Library subject code"
                 placeholderTextColor={colors.neutral700}
                 style={[input, { backgroundColor: colors.bg }]}
               />
@@ -775,6 +795,7 @@ function Composer({ me }: { me: ProfileRow }) {
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: notifyReplies }}
+              accessibilityLabel="Notify me about replies"
               onPress={() => setNotifyReplies(!notifyReplies)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18, minHeight: 44 }}
             >

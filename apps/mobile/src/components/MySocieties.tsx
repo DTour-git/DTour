@@ -165,6 +165,8 @@ function MemberRow({
         {!me && (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`Remove ${handle}`}
+            accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={() =>
               Alert.alert(`Remove ${handle}?`, undefined, [
