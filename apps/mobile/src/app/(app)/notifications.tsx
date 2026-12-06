@@ -7,6 +7,7 @@ import { useMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { useNotifications } from '@/lib/notifications';
 import { appRoute } from '@/lib/routes';
+import { notificationLabel } from '@/lib/a11y';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
 import { AppBar, Avatar, Screen, rowRule } from '@/components/ui';
@@ -37,6 +38,13 @@ export default function Notifications() {
         renderItem={({ item: n }) => (
           <Pressable
             accessibilityRole="link"
+            accessibilityLabel={notificationLabel({
+              unread: !n.read_at,
+              actor: n.kind === 'badge' ? undefined : (n.actor?.handle ?? null),
+              text: n.text,
+              snippet: n.snippet,
+              when: ago(n.created_at),
+            })}
             onPress={() => router.push(appRoute(n.route))}
             style={[
               {
