@@ -115,6 +115,7 @@ export function EditForm({ articleId, body, slug }: { articleId: number; body: s
         <input
           className="input"
           placeholder="What did you change? e.g. “added IT lab tips”"
+          aria-label="Edit summary"
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
           style={{ height: 40 }}
@@ -148,6 +149,7 @@ export function TalkForm({ articleId }: { articleId: number }) {
       <input
         className="input"
         placeholder="Start a discussion about this guide…"
+        aria-label="Start a discussion"
         value={body}
         maxLength={2000}
         onChange={(e) => setBody(e.target.value)}

@@ -191,8 +191,13 @@ export function Kicker({
   );
 }
 
-export function H6({ children, style }: { children: ReactNode; style?: CSSProperties }) {
-  return <h6 style={{ margin: '0 0 12px', color: 'var(--color-neutral-700)', ...style }}>{children}</h6>;
+/** Small caps section label. An h2 by default (sidebar sections sit right under the page's h1), drawn as an h6. */
+export function H6({ children, style, as: Tag = 'h2' }: { children: ReactNode; style?: CSSProperties; as?: 'h2' | 'h3' | 'h4' }) {
+  return (
+    <Tag className="h6" style={{ margin: '0 0 12px', color: 'var(--color-neutral-700)', ...style }}>
+      {children}
+    </Tag>
+  );
 }
 
 /** "@handle" or a society name with its seal. */
@@ -234,7 +239,9 @@ export function SectionRule({
       style={{ display: 'flex', alignItems: 'flex-end', gap: 16, borderBottom: `3px solid ${t.main}`, paddingBottom: 10, flexWrap: 'wrap' }}
     >
       <span style={{ font: `600 ${numSize}px/0.9 var(--font-heading)`, color: t.strong }}>{num}</span>
-      <h3 style={{ margin: 0 }}>{title}</h3>
+      <h2 className="h3" style={{ margin: 0 }}>
+        {title}
+      </h2>
       {sub && <span style={{ fontSize: 14, color: 'var(--color-neutral-700)', paddingBottom: 2 }}>{sub}</span>}
       {right && <span style={{ marginLeft: 'auto', paddingBottom: 2 }}>{right}</span>}
     </div>

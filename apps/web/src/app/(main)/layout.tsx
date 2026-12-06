@@ -20,9 +20,14 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   ]);
   return (
     <Shell me={me?.profile ?? null} suspension={suspension}>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <div className="page">
         <Header config={config} exam={exam} modQueue={queue ? queue.articles.length + queue.revisions.length + reports : null} />
-        <main>{children}</main>
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
       </div>
       <Lounge rooms={rooms} />
       <SearchPalette />

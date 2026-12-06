@@ -134,7 +134,9 @@ function NotificationPanel({ items, onClose }: { items: NotificationRow[] | null
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', padding: '14px 18px 10px', borderBottom: '1px solid var(--color-divider)' }}>
-        <h4 style={{ margin: 0 }}>Notifications</h4>
+        <h2 className="h4" style={{ margin: 0 }}>
+          Notifications
+        </h2>
       </div>
       {items === null && <div style={{ padding: 18, fontSize: 14, color: 'var(--color-neutral-700)' }}>Loading…</div>}
       {items?.length === 0 && (

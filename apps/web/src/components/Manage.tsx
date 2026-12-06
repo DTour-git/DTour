@@ -103,6 +103,7 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget; onClos
       <textarea
         className="input"
         placeholder="Anything moderators should know (optional)"
+        aria-label="Details for moderators"
         value={details}
         maxLength={500}
         onChange={(e) => setDetails(e.target.value)}

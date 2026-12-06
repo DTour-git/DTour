@@ -434,6 +434,7 @@ export function Composer({
                   autoFocus
                   className="input"
                   placeholder="Find a board…"
+                  aria-label="Find a board"
                   value={pickQ}
                   onChange={(e) => setPickQ(e.target.value)}
                   style={{
@@ -736,6 +737,7 @@ export function Composer({
                   key={i}
                   className="input"
                   placeholder={`Option ${i + 1}`}
+                  aria-label={`Poll option ${i + 1}`}
                   value={o}
                   onChange={(e) => setPollOpts(pollOpts.map((x, k) => (k === i ? e.target.value : x)))}
                 />
@@ -815,6 +817,7 @@ export function Composer({
                 <input
                   className="input"
                   placeholder="+ Add role"
+                  aria-label="Add a role"
                   value={team.roleDraft}
                   onChange={(e) => setTeam({ ...team, roleDraft: e.target.value })}
                   onKeyDown={(e) => {

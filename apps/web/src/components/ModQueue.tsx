@@ -53,6 +53,7 @@ export function ModQueue({
       <input
         className="input"
         placeholder="Note to the author (optional)"
+        aria-label="Note to the author"
         value={notes[k] ?? ''}
         onChange={(e) => setNotes({ ...notes, [k]: e.target.value })}
         style={{ flex: 1, minWidth: 200, height: 38 }}

@@ -160,6 +160,7 @@ export function ReplyComposer({
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder={placeholder}
+          aria-label="Reply"
           rows={4}
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit();
@@ -511,7 +512,18 @@ export function PollBox({
   );
 }
 
-export function DownloadLink({ itemId, children, style }: { itemId: number; children: React.ReactNode; style?: React.CSSProperties }) {
+export function DownloadLink({
+  itemId,
+  children,
+  style,
+  label,
+}: {
+  itemId: number;
+  children: React.ReactNode;
+  style?: React.CSSProperties;
+  /** Accessible name, for an icon-only button. */
+  label?: string;
+}) {
   const { toast, requireMe } = useShell();
   const go = async () => {
     if (!requireMe()) return;
@@ -527,6 +539,7 @@ export function DownloadLink({ itemId, children, style }: { itemId: number; chil
   return (
     <button
       onClick={go}
+      aria-label={label}
       style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit', color: 'inherit', ...style }}
     >
       {children}
