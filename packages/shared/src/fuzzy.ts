@@ -11,7 +11,9 @@ const WORD_START = /[\s\-—:#@(]/;
 
 export function fuzzy(q: string, text: string): FuzzyMatch | null {
   if (!q) return { score: 0, hits: [] };
-  const t = text.toLowerCase();
+  // Hit positions index `text` itself, so lowercasing must not change its length (e.g. "İ" → "i̇").
+  let t = text.toLowerCase();
+  if (t.length !== text.length) t = Array.from(text, (c) => (c.toLowerCase().length === c.length ? c.toLowerCase() : c)).join('');
   let qi = 0,
     score = 0,
     last = -2;
