@@ -98,16 +98,18 @@ function Login() {
         <div style={{ font: 'italic 400 18px/1.3 var(--font-body)', color: 'var(--color-neutral-700)', margin: '14px 0 22px' }}>
           The campus, all in one place.
         </div>
-        <div
+        <h1
           style={{
             borderTop: '3px solid var(--color-text)',
             borderBottom: '1px solid var(--color-text)',
             padding: '10px 0',
+            margin: 0,
             font: '600 15px var(--font-heading)',
+            letterSpacing: 'normal',
           }}
         >
           {step === 'start' ? 'Sign in with your DTU account' : 'Check your DTU inbox'}
-        </div>
+        </h1>
 
         {step === 'start' ? (
           <div style={{ marginTop: 26 }}>

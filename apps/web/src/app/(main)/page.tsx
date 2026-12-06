@@ -332,7 +332,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '20px 22px 22px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Icon name="users-three" size={22} color="var(--color-accent)" />
-              <h4 style={{ margin: 0 }}>Teams looking for you</h4>
+              <h3 className="h4" style={{ margin: 0 }}>
+                Teams looking for you
+              </h3>
               <Link href="/teams" style={{ marginLeft: 'auto', fontSize: 14, fontWeight: 600 }}>
                 {d.openTeamCount} open →
               </Link>
@@ -374,7 +376,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '20px 22px 22px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Icon name="map-pin" size={22} color="var(--color-accent)" />
-              <h4 style={{ margin: 0 }}>Kahan chalein?</h4>
+              <h3 className="h4" style={{ margin: 0 }}>
+                Kahan chalein?
+              </h3>
               <Link href="/kahan-chalein" style={{ marginLeft: 'auto', fontSize: 14, fontWeight: 600 }}>
                 See all →
               </Link>

@@ -68,6 +68,37 @@ select {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+/* A heading's look by visual level, so the element can follow the page outline (h1, h2, h3…)
+   while it keeps the size the design gives it. `<h2 className="h4">` looks like an h4. */
+:is(h1, h2, h3, h4, h5, h6).h3 {
+  font-size: 25px;
+}
+:is(h1, h2, h3, h4, h5, h6).h4 {
+  font-size: 20px;
+}
+:is(h1, h2, h3, h4, h5, h6).h6 {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Keyboard users' first Tab stop: hidden until focused, then pinned over the masthead. */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font: 600 15px var(--font-body);
+  text-decoration: none;
+}
+.skip-link:focus-visible {
+  top: 12px;
+}
+main:focus-visible {
+  outline: none;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -377,10 +408,10 @@ select {
 .markdown p {
   margin: 0 0 15px;
 }
-.markdown h3 {
+.markdown h2 {
   margin: 30px 0 12px;
 }
-.markdown h3:first-child {
+.markdown h2:first-child {
   margin-top: 0;
 }
 .markdown ul {

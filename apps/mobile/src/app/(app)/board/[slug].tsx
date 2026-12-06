@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { PAGE_SIZE, ago, atHandle, colors, getBoard, n, type FeedTab } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { useData } from '@/lib/useData';
+import { countLabel } from '@/lib/a11y';
 import { usePresence } from '@/lib/presence';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
@@ -58,6 +59,7 @@ export default function Board() {
         {data?.threads.map((t) => (
           <Pressable
             accessibilityRole="link"
+            accessibilityLabel={`${t.title}. ${atHandle(t.author)}, ${ago(t.created_at)}. ${countLabel(t.score, 'point')}, ${countLabel(t.reply_count, 'reply', 'replies')}${t.accepted_reply_id ? ', answered' : ''}`}
             key={t.id}
             onPress={() => router.push(`/thread/${t.id}`)}
             style={[{ flexDirection: 'row', gap: 14, paddingVertical: 14 }, rowRule]}

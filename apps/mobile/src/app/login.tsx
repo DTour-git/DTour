@@ -122,6 +122,7 @@ export default function Login() {
                 value={email}
                 onChangeText={setEmail}
                 placeholder={`name_2k24co123@${DOMAIN}`}
+                accessibilityLabel="DTU email address"
                 placeholderTextColor={colors.neutral600}
                 autoCapitalize="none"
                 autoComplete="email"
@@ -148,6 +149,7 @@ export default function Login() {
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
                 textContentType="oneTimeCode"
+                accessibilityLabel="6-digit sign-in code"
                 autoFocus
                 style={[input, { height: 58, fontFamily: fonts.semibold, fontSize: 28, letterSpacing: 8, textAlign: 'center' }]}
               />

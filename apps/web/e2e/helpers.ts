@@ -72,6 +72,13 @@ export async function adminInsert(table: string, rows: object | object[]) {
   if (!res.ok) throw new Error(`Insert into ${table} failed: ${res.status} ${await res.text()}`);
 }
 
+/** Reads rows with the dev service key (bypasses RLS), for checking what a flow stored. */
+export async function adminSelect<T = Record<string, unknown>>(table: string, query: string): Promise<T[]> {
+  const res = await fetch(`${env.DEV_SUPABASE_URL}/rest/v1/${table}?${query}`, { headers: admin });
+  if (!res.ok) throw new Error(`Select from ${table} failed: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
 export async function cleanup(table: string, filter: string) {
   await fetch(`${env.DEV_SUPABASE_URL}/rest/v1/${table}?${filter}`, { method: 'DELETE', headers: admin });
 }

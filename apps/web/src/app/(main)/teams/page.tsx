@@ -181,7 +181,9 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         </div>
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 36 }}>
           <div>
-            <h4 style={{ margin: '0 0 16px' }}>Upcoming deadlines</h4>
+            <h2 className="h4" style={{ margin: '0 0 16px' }}>
+              Upcoming deadlines
+            </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {d.deadlines.map((x) => (
                 <div key={x.id} style={{ display: 'grid', gridTemplateColumns: '48px minmax(0,1fr)', gap: 12 }}>
@@ -202,7 +204,9 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
             </div>
           </div>
           <div>
-            <h4 style={{ margin: '0 0 6px' }}>Looking for a team</h4>
+            <h2 className="h4" style={{ margin: '0 0 6px' }}>
+              Looking for a team
+            </h2>
             <div style={{ fontSize: 13.5, color: 'var(--color-neutral-700)', marginBottom: 14 }}>
               Students who&apos;ve put themselves out there
             </div>

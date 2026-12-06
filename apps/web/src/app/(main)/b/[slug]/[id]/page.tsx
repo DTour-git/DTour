@@ -144,7 +144,11 @@ export default async function ThreadPage({
                   </div>
                 </div>
                 {t.attachment.library_item_id && (
-                  <DownloadLink itemId={t.attachment.library_item_id} style={{ marginLeft: 'auto' }}>
+                  <DownloadLink
+                    itemId={t.attachment.library_item_id}
+                    style={{ marginLeft: 'auto' }}
+                    label={`Download ${t.attachment.name}`}
+                  >
                     <Icon name="download-simple" size={22} color="var(--color-accent)" />
                   </DownloadLink>
                 )}
@@ -164,9 +168,9 @@ export default async function ThreadPage({
 
         <div className="replies-indent" style={{ marginLeft: 68 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 20, margin: '48px 0 22px', flexWrap: 'wrap' }}>
-            <h4 style={{ margin: 0 }}>
+            <h2 className="h4" style={{ margin: 0 }}>
               {n(Math.max(t.reply_count, d.replyCount))} {Math.max(t.reply_count, d.replyCount) === 1 ? 'reply' : 'replies'}
-            </h4>
+            </h2>
             {SORTS.map(([k, label]) => (
               <Link
                 key={k}

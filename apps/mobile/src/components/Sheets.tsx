@@ -36,7 +36,12 @@ export function Sheet({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(45,43,43,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(45,43,43,0.45)' }}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        />
         <View
           style={{
             backgroundColor: colors.bg,
@@ -141,6 +146,7 @@ export function EditSheet({
           onChangeText={setT}
           maxLength={140}
           placeholder="Title"
+          accessibilityLabel="Title"
           placeholderTextColor={colors.neutral700}
           style={[input, { fontFamily: fonts.semibold, fontSize: 17, marginBottom: 10 }]}
         />
@@ -151,6 +157,7 @@ export function EditSheet({
         maxLength={maxLength}
         multiline
         autoFocus={title === undefined}
+        accessibilityLabel={title === undefined ? heading : 'Body'}
         placeholderTextColor={colors.neutral700}
         style={[input, { minHeight: 120, maxHeight: 280, textAlignVertical: 'top' }]}
       />
@@ -228,6 +235,7 @@ export function ReportSheet({
           maxLength={500}
           multiline
           placeholder="Anything moderators should know (optional)"
+          accessibilityLabel="Anything moderators should know (optional)"
           placeholderTextColor={colors.neutral700}
           style={{
             marginTop: 6,
@@ -297,6 +305,7 @@ export function PromoteSheet({
         onChangeText={setTitle}
         maxLength={140}
         placeholder="Title"
+        accessibilityLabel="Title"
         placeholderTextColor={colors.neutral700}
         style={{
           backgroundColor: colors.surface,

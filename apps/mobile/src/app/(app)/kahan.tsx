@@ -16,6 +16,7 @@ import { colors, dayNum, deletePlace, fonts, getPlaces, recommendPlace, toggleHe
 import { supabase } from '@/lib/supabase';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
+import { likeLabel } from '@/lib/a11y';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
 import { AppBar, Halftone, IconBtn, Pill, PillRow, PrimaryBtn, Screen, SectionRule, rowRule } from '@/components/ui';
@@ -59,9 +60,15 @@ export default function Kahan() {
       },
     ]);
   };
-  const removeLink = (id: number, authorId: string | null) =>
+  const removeLink = (id: number, authorId: string | null, name: string) =>
     canRemove(authorId) ? (
-      <Pressable accessibilityRole="button" onPress={() => removePlace(id, authorId)} hitSlop={8} style={{ marginTop: 4 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${me?.id === authorId ? 'Delete' : 'Remove'} ${name}`}
+        onPress={() => removePlace(id, authorId)}
+        hitSlop={8}
+        style={{ marginTop: 4 }}
+      >
         <T size={12.5} w={600} color={colors.neutral700}>
           {me?.id === authorId ? 'Delete' : 'Remove'}
         </T>
@@ -191,6 +198,8 @@ export default function Kahan() {
                     </T>
                     <Pressable
                       accessibilityRole="button"
+                      accessibilityLabel={`${likeLabel(data.myHearts.has(p.id), p.hearts, 'heart')}, ${p.name}`}
+                      accessibilityState={{ selected: data.myHearts.has(p.id) }}
                       onPress={() => heart(p.id)}
                       hitSlop={12}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
@@ -201,7 +210,7 @@ export default function Kahan() {
                       </T>
                     </Pressable>
                   </View>
-                  {removeLink(p.id, p.author_id)}
+                  {removeLink(p.id, p.author_id, p.name)}
                 </View>
               ))}
             </ScrollView>
@@ -228,7 +237,7 @@ export default function Kahan() {
                       .filter(Boolean)
                       .join(' · ')}
                   </T>
-                  {removeLink(p.id, p.author_id)}
+                  {removeLink(p.id, p.author_id, p.name)}
                 </View>
               ))}
             </ScrollView>
@@ -255,7 +264,7 @@ export default function Kahan() {
                     <T size={12.5} color={colors.neutral700}>
                       {p.short_where ?? p.where_label}
                     </T>
-                    {removeLink(p.id, p.author_id)}
+                    {removeLink(p.id, p.author_id, p.name)}
                   </View>
                   {p.metro_minutes ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -283,7 +292,7 @@ export default function Kahan() {
                       <T size={12.5} color={colors.neutral700}>
                         {p.short_where ?? p.where_label}
                       </T>
-                      {removeLink(p.id, p.author_id)}
+                      {removeLink(p.id, p.author_id, p.name)}
                     </View>
                   </View>
                 ))}
@@ -314,6 +323,7 @@ export default function Kahan() {
               value={place.name}
               onChangeText={(name) => setPlace({ ...place, name })}
               placeholder="Place name"
+              accessibilityLabel="Place name"
               placeholderTextColor={colors.neutral700}
               style={formInput}
             />
@@ -321,6 +331,7 @@ export default function Kahan() {
               value={place.where}
               onChangeText={(where) => setPlace({ ...place, where })}
               placeholder="Where is it?"
+              accessibilityLabel="Where is it?"
               placeholderTextColor={colors.neutral700}
               style={formInput}
             />
@@ -328,6 +339,7 @@ export default function Kahan() {
               value={place.price}
               onChangeText={(price) => setPlace({ ...place, price })}
               placeholder="Price, e.g. ₹60"
+              accessibilityLabel="Price"
               placeholderTextColor={colors.neutral700}
               style={formInput}
             />

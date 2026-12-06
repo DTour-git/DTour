@@ -72,14 +72,15 @@ export function Markdown({
       {blocks.map((b, i) => {
         switch (b.t) {
           case 'h':
+            // `##` and `###` sit right under the page's h1, so they are h2 and h3 that look like h3 and h4.
             return b.level === 3 ? (
-              <h3 key={i} id={b.id}>
+              <h2 key={i} id={b.id} className="h3">
+                <Inl parts={inline(b.text)} />
+              </h2>
+            ) : (
+              <h3 key={i} id={b.id} className="h4">
                 <Inl parts={inline(b.text)} />
               </h3>
-            ) : (
-              <h4 key={i} id={b.id}>
-                <Inl parts={inline(b.text)} />
-              </h4>
             );
           case 'p':
             return (

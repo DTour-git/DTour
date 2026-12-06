@@ -36,7 +36,9 @@ export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editab
   return (
     <div style={{ background: 'var(--color-surface)', borderRadius: 2, padding: '20px 22px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h4 style={{ margin: 0 }}>Open to teams</h4>
+        <h2 className="h4" style={{ margin: 0 }}>
+          Open to teams
+        </h2>
         {editable ? (
           <button
             className={`tag ${on ? 'tag-accent' : 'tag-neutral'}`}
@@ -89,6 +91,7 @@ export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editab
             onKeyDown={(e) => e.key === 'Enter' && add()}
             onBlur={add}
             placeholder="+ add skill"
+            aria-label="Add a skill"
             className="tag tag-outline"
             style={{ width: 96, background: 'transparent', fontFamily: 'var(--font-body)' }}
           />
@@ -217,6 +220,7 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
               <textarea
                 className="input"
                 placeholder="Bio"
+                aria-label="Bio"
                 value={f.bio}
                 maxLength={200}
                 onChange={(e) => setF({ ...f, bio: e.target.value })}
@@ -225,18 +229,21 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
               <input
                 className="input"
                 placeholder="Hostel — e.g. Hostel H-4"
+                aria-label="Hostel"
                 value={f.hostel}
                 onChange={(e) => setF({ ...f, hostel: e.target.value })}
               />
               <input
                 className="input"
                 placeholder="GitHub username"
+                aria-label="GitHub username"
                 value={f.github}
                 onChange={(e) => setF({ ...f, github: e.target.value })}
               />
               <input
                 className="input"
                 placeholder="LinkedIn username"
+                aria-label="LinkedIn username"
                 value={f.linkedin}
                 onChange={(e) => setF({ ...f, linkedin: e.target.value })}
               />

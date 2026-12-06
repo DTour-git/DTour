@@ -196,7 +196,9 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
     <aside className="drawer" {...dialogProps}>
       <div style={{ padding: '22px 22px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h4 style={{ margin: 0 }}>Lounge</h4>
+          <h2 className="h4" style={{ margin: 0 }}>
+            Lounge
+          </h2>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'var(--color-neutral-700)' }}>
             <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--color-accent)' }} />
             <OnlineCount /> here
