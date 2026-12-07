@@ -1,0 +1,16 @@
+# Keeps the GitHub Actions in .github/workflows up to date. They are pinned to full commit SHAs
+# (a tag can be moved to other code), so without this nothing updates them: by Dec 2026 all three
+# were three major versions behind and CI warned that they ran on the deprecated Node 20.
+# npm dependencies are left out on purpose: Expo pins many of them to its SDK, so those move with
+# `npx expo install --fix` on an SDK upgrade, not one package at a time.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: CI
