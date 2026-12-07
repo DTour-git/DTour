@@ -16,3 +16,18 @@ export function likeLabel(liked: boolean, count: number, noun = 'like'): string 
 export function countLabel(count: number, one: string, many?: string): string {
   return plural(count, one, many);
 }
+
+/**
+ * One notification row read as a sentence, e.g. "Unread. @asha replied to your thread. Great point. 2h ago".
+ * Unread rows are only shown by colour, so the reader has to say it.
+ */
+export function notificationLabel(n: {
+  unread: boolean;
+  actor?: string | null;
+  text: string;
+  snippet?: string | null;
+  when: string;
+}): string {
+  const who = n.actor === undefined ? '' : `@${n.actor ?? 'someone'} `;
+  return [n.unread ? 'Unread' : null, `${who}${n.text}`, n.snippet || null, n.when].filter(Boolean).join('. ');
+}

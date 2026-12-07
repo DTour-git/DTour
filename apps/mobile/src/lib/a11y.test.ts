@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countLabel, likeLabel, voteLabel } from './a11y';
+import { countLabel, likeLabel, notificationLabel, voteLabel } from './a11y';
 
 describe('voteLabel', () => {
   it('says what the press does and the current score', () => {
@@ -25,5 +25,21 @@ describe('countLabel', () => {
   it('pluralises', () => {
     expect(countLabel(1, 'reply', 'replies')).toBe('1 reply');
     expect(countLabel(4, 'reply', 'replies')).toBe('4 replies');
+  });
+});
+
+describe('notificationLabel', () => {
+  it('says "Unread" first only for unread rows', () => {
+    const base = { actor: 'asha', text: 'replied to your thread', snippet: 'Great point', when: '2h ago' };
+    expect(notificationLabel({ ...base, unread: true })).toBe('Unread. @asha replied to your thread. Great point. 2h ago');
+    expect(notificationLabel({ ...base, unread: false })).toBe('@asha replied to your thread. Great point. 2h ago');
+  });
+  it('names a deleted actor "someone" and leaves the actor out for badges', () => {
+    expect(notificationLabel({ unread: false, actor: null, text: 'upvoted your reply', when: '1d ago' })).toBe(
+      '@someone upvoted your reply. 1d ago',
+    );
+    expect(notificationLabel({ unread: true, text: 'You earned the Helper badge', snippet: '', when: 'now' })).toBe(
+      'Unread. You earned the Helper badge. now',
+    );
   });
 });
