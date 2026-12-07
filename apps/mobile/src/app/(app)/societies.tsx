@@ -8,7 +8,7 @@ import { useData } from '@/lib/useData';
 import { openUserLink } from '@/lib/links';
 import { T, Kicker } from '@/components/T';
 import { MySocieties } from '@/components/MySocieties';
-import { AppBar, Halftone, IconBtn, Pill, PillRow, PrimaryBtn, Screen, Seal, rowRule } from '@/components/ui';
+import { AppBar, Halftone, IconBtn, Pill, PillRow, PrimaryBtn, Screen, Seal, rowRule, LoadError } from '@/components/ui';
 
 const FILTERS: [string | null, string, 'accent' | 'accent2' | undefined][] = [
   [null, 'All', undefined],
@@ -23,7 +23,7 @@ export default function Societies() {
   const me = useMe();
   const requireMe = useRequireMe();
   const [kind, setKind] = useState<string | null>(null);
-  const { data, setData, refreshing, refresh } = useData(() => getSocietyBoard(supabase, me?.id ?? null, kind), [kind]);
+  const { data, setData, refreshing, refresh, error, reload } = useData(() => getSocietyBoard(supabase, me?.id ?? null, kind), [kind]);
 
   const rsvp = async (id: number) => {
     if (!data || !requireMe()) return;
@@ -61,6 +61,7 @@ export default function Societies() {
           <Pill key={l} label={l} tone={t ?? 'surface'} active={kind === k} onPress={() => setKind(k)} />
         ))}
       </PillRow>
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

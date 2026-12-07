@@ -21,7 +21,7 @@ import { useNotifications } from '@/lib/notifications';
 import { useData } from '@/lib/useData';
 import { T, Kicker } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { CmykNum, Halftone, IconBtn, LogoMark, Screen, Seal, rowRule } from '@/components/ui';
+import { CmykNum, Halftone, IconBtn, LogoMark, Screen, Seal, rowRule, LoadError } from '@/components/ui';
 
 const SHORTCUTS = [
   { label: 'Library', icon: 'books', bg: colors.accent100, fg: colors.accent700, href: '/library' },
@@ -36,7 +36,7 @@ export default function Today() {
   const router = useRouter();
   const me = useMe();
   const { unread } = useNotifications();
-  const { data, refreshing, refresh } = useData(async () => {
+  const { data, refreshing, refresh, error, reload } = useData(async () => {
     const [lead, timeline, threads, config, exam] = await Promise.all([
       supabase
         .from('threads')
@@ -143,6 +143,7 @@ export default function Today() {
           </Pressable>
         )}
       </View>
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

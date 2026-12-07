@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 
-/** Fetch on mount, refetch when the screen regains focus; `refresh` powers pull-to-refresh. */
+/**
+ * Fetch on mount, refetch when the screen regains focus; `refresh` powers pull-to-refresh.
+ * `error` is the last load's failure (cleared by the next success): show it with <LoadError>.
+ * `loaded` turns true after the first successful load, so a loader that returns null for a
+ * missing row can be told apart from one still loading.
+ */
 export function useData<T>(load: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const loadRef = useRef(load);
   useEffect(() => {
@@ -16,6 +22,7 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[] = []) {
     try {
       setData(await loadRef.current());
       setError(null);
+      setLoaded(true);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -41,5 +48,5 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[] = []) {
     setRefreshing(false);
   }, [run]);
 
-  return { data, setData, error, refreshing, refresh, reload: run };
+  return { data, setData, error, loaded, refreshing, refresh, reload: run };
 }

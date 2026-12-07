@@ -19,7 +19,7 @@ import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { AppBar, Avatar, IconBtn, Pill, PillRow, PrimaryBtn, Screen, Tag } from '@/components/ui';
+import { AppBar, Avatar, IconBtn, Pill, PillRow, PrimaryBtn, Screen, Tag, LoadError } from '@/components/ui';
 import { ActionSheet, type SheetAction } from '@/components/Sheets';
 
 const CATS: [string | null, string, 'accent' | 'accent2' | undefined][] = [
@@ -37,7 +37,7 @@ export default function Teams() {
   const [cat, setCat] = useState<string | null>(null);
   const [mine, setMine] = useState(false);
   const [menu, setMenu] = useState<SheetAction[] | null>(null);
-  const { data, setData, refreshing, refresh } = useData(() => getTeams(supabase, me?.id ?? null));
+  const { data, setData, refreshing, refresh, error, reload } = useData(() => getTeams(supabase, me?.id ?? null));
   const skills = me?.skills ?? [];
   const teams = (data?.teams ?? []).filter((t) => (!cat || t.category === cat) && (!mine || matchesSkills(t, skills)));
 
@@ -102,6 +102,7 @@ export default function Teams() {
         ))}
         {skills.length > 0 && <Pill label="Needs my skills" tone="accent" active={mine} onPress={() => setMine(!mine)} />}
       </PillRow>
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

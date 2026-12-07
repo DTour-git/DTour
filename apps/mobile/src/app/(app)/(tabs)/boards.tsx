@@ -8,7 +8,7 @@ import { useData } from '@/lib/useData';
 import { usePresence } from '@/lib/presence';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { IconBtn, Screen, Tag, rowRule } from '@/components/ui';
+import { IconBtn, Screen, Tag, rowRule, LoadError } from '@/components/ui';
 
 function href(b: BoardWithLatest): Href {
   if (b.link_screen === 'teams') return '/teams';
@@ -32,7 +32,7 @@ export default function Boards() {
   const router = useRouter();
   const me = useMe();
   const { online } = usePresence();
-  const { data, refreshing, refresh } = useData(() => getBoardsIndex(supabase));
+  const { data, refreshing, refresh, error, reload } = useData(() => getBoardsIndex(supabase));
   useEffect(() => {
     if (data && me) markBoardsSeen(supabase, me.id);
   }, [data, me]);
@@ -50,6 +50,7 @@ export default function Boards() {
       <T size={13} color={colors.neutral700} style={{ paddingHorizontal: 20, paddingTop: 4 }}>
         {online.length} online{data ? ` · ${data.newTotal} new since your last visit` : ''}
       </T>
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

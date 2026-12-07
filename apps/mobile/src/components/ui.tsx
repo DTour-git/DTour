@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 import { Image } from 'expo-image';
@@ -400,6 +400,37 @@ export function PrimaryBtn({
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <T size={15} i color={colors.neutral700} style={{ paddingVertical: 20 }}>
+      {children}
+    </T>
+  );
+}
+
+/** A load that failed (from useData's `error`), with a way to try again. Renders nothing without an error. */
+export function LoadError({ error, onRetry }: { error: string | null; onRetry: () => Promise<unknown> | void }) {
+  const [busy, setBusy] = useState(false);
+  if (!error) return null;
+  const retry = async () => {
+    setBusy(true);
+    try {
+      await onRetry();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View accessibilityRole="alert" style={{ paddingHorizontal: 20, paddingVertical: 16, gap: 12, alignItems: 'flex-start' }}>
+      <T size={15} i lh={1.45} color={colors.neutral800}>
+        Couldn’t load this. Check your connection and try again.
+      </T>
+      <PrimaryBtn secondary label={busy ? 'Trying…' : 'Try again'} height={38} disabled={busy} onPress={retry} />
+    </View>
+  );
+}
+
+/** For a link to something that no longer exists, e.g. a deleted thread. */
+export function NotFound({ children }: { children: ReactNode }) {
+  return (
+    <T size={15} i lh={1.45} color={colors.neutral800} style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
       {children}
     </T>
   );

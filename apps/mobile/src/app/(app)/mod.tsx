@@ -25,7 +25,7 @@ import { appRoute } from '@/lib/routes';
 import { T } from '@/components/T';
 import { CampusAdmin } from '@/components/CampusAdmin';
 import { SuspendForm, Suspensions } from '@/components/Suspensions';
-import { AppBar, PrimaryBtn, Screen, Tag, rowRule } from '@/components/ui';
+import { AppBar, PrimaryBtn, Screen, Tag, rowRule, LoadError } from '@/components/ui';
 
 const REASON = Object.fromEntries(REPORT_REASONS);
 
@@ -33,7 +33,7 @@ const REASON = Object.fromEntries(REPORT_REASONS);
 export default function Mod() {
   const me = useMe();
   const router = useRouter();
-  const { data, refreshing, refresh, reload } = useData(async () => {
+  const { data, refreshing, refresh, reload, error } = useData(async () => {
     const [queue, reports, campus, suspensions] = await Promise.all([
       getModQueue(supabase),
       getOpenReports(supabase),
@@ -67,6 +67,7 @@ export default function Mod() {
   return (
     <Screen>
       <AppBar title="Moderation" subtitle="Reports, new guides and wiki edits" />
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

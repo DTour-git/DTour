@@ -9,14 +9,14 @@ import { countLabel } from '@/lib/a11y';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
 import { Markdown } from '@/components/Markdown';
-import { AppBar, Avatar, IconBtn, PrimaryBtn, Screen } from '@/components/ui';
+import { AppBar, Avatar, IconBtn, PrimaryBtn, Screen, LoadError, NotFound } from '@/components/ui';
 
 export default function Article() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const me = useMe();
   const requireMe = useRequireMe();
-  const { data, setData } = useData(() => getArticle(supabase, slug, me?.id ?? null), [slug]);
+  const { data, setData, error, reload, loaded } = useData(() => getArticle(supabase, slug, me?.id ?? null), [slug]);
   const [tocOpen, setTocOpen] = useState(false);
   const scroll = useRef<{ scrollTo: (o: { y: number }) => void } | null>(null);
   const offsets = useRef<Record<string, number>>({});
@@ -25,6 +25,8 @@ export default function Article() {
     return (
       <Screen>
         <AppBar />
+        <LoadError error={error} onRetry={reload} />
+        {loaded && !error && <NotFound>This guide isn’t here. It may have been renamed or not published yet.</NotFound>}
       </Screen>
     );
   const a = data.article;
@@ -54,6 +56,7 @@ export default function Article() {
           </>
         }
       />
+      <LoadError error={error} onRetry={reload} />
       <ScrollView ref={scroll as never} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
         <T size={32} w={600} lh={1.05} ls={-0.025} style={{ marginTop: 6 }}>
           {a.title}
