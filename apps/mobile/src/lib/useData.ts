@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { isNetworkError } from '@dtour/shared';
+import { reportError } from './monitoring';
 
 /**
  * Fetch on mount, refetch when the screen regains focus; `refresh` powers pull-to-refresh.
@@ -25,6 +27,9 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[] = []) {
       setLoaded(true);
     } catch (e) {
       setError((e as Error).message);
+      // Offline and timeouts are expected on phones; anything else (a broken query, a policy that
+      // now refuses the read, a bug in the loader) only shows up in Sentry if we send it.
+      if (!isNetworkError(e)) reportError(e);
     }
   }, []);
 
