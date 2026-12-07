@@ -44,6 +44,9 @@ const PAGES = [
   { name: 'thread (poll)', path: '/b/food-hangouts/9' },
   { name: 'wiki article', path: '/wiki/the-week-before-end-sems' },
   { name: 'profile', path: '/u/segfault_sneha' },
+  // Signed in only: signed out, /new redirects to sign-in and the own profile is just a profile.
+  { name: 'own profile (saves + drafts)', path: `/u/${HANDLE}`, signedIn: true },
+  { name: 'composer', path: '/new', signedIn: true },
 ].filter((p) => p.name.includes(ONLY) || p.path.includes(ONLY));
 
 const median = (xs) => {
@@ -97,6 +100,7 @@ async function sample(ctx, path) {
 async function measure(ctx, label) {
   const rows = [];
   for (const p of PAGES) {
+    if (p.signedIn && label !== 'signed in') continue;
     for (let i = 0; i < WARMUP; i++) await sample(ctx, p.path);
     const ttfb = [];
     const load = [];

@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Measuring page load
 
-`npm run bench:pages` times the home page, a board, two threads (one with replies and an attachment, one with a poll), a wiki article and a profile, signed out and signed in as `e2e.student`. It prints TTFB and total load time (median and p95, in ms) after a warm-up. It lives in `scripts/bench-pages.mjs` rather than `e2e/`, so `npm run test:e2e` never runs it.
+`npm run bench:pages` times the home page, a board, two threads (one with replies and an attachment, one with a poll), a wiki article and a profile, signed out and signed in as `e2e.student`, plus, signed in only, the student's own profile and the composer (`/new`). It prints TTFB and total load time (median and p95, in ms) after a warm-up. It lives in `scripts/bench-pages.mjs` rather than `e2e/`, so `npm run test:e2e` never runs it.
 
 1. Build and serve a production build against the database you want to measure, for example `cd apps/web && npx next build && npx next start --port 3100`, with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set to that project. `next dev` numbers are meaningless.
 2. Run `npm run bench:pages -- --base http://localhost:3100` (or set `BENCH_BASE_URL`). Other flags: `--runs 20`, `--warmup 3`, `--only thread`, `--json out.json`.
