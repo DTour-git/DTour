@@ -1,5 +1,6 @@
 // Generated from apps/web/src/components/Icon.tsx — Phosphor duotone, per-icon imports keep the bundle small.
 import type { ComponentType } from 'react';
+import { Platform } from 'react-native';
 import { colors } from '@dtour/shared';
 import { ArrowBendDownRightIcon } from 'phosphor-react-native/src/icons/ArrowBendDownRight';
 import { AtIcon } from 'phosphor-react-native/src/icons/At';
@@ -109,7 +110,16 @@ type P = {
   accessibilityRole?: 'image';
   accessibilityElementsHidden?: boolean;
   importantForAccessibility?: 'auto' | 'yes' | 'no' | 'no-hide-descendants';
+  'aria-hidden'?: boolean;
 };
+
+// How to hide a decorative icon from screen readers. On the web build react-native-svg renders a
+// plain <svg> and passes these props through to the DOM, where only aria-hidden means anything
+// (the native props made React warn about unknown DOM attributes).
+const HIDDEN: Partial<P> =
+  Platform.OS === 'web'
+    ? { 'aria-hidden': true }
+    : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' };
 const MAP: Record<string, ComponentType<P>> = {
   'arrow-bend-down-right': ArrowBendDownRightIcon,
   'arrow-fat-down': ArrowFatDownIcon,
@@ -229,14 +239,5 @@ export function Icon({
   // Icons are decorative by default: the control around them carries the label (IconBtn's `label`,
   // a Pressable's accessibilityLabel or its text), so screen readers skip the drawing itself.
   if (label) return <C size={size} color={color} weight={weight} accessible accessibilityRole="image" accessibilityLabel={label} />;
-  return (
-    <C
-      size={size}
-      color={color}
-      weight={weight}
-      accessible={false}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    />
-  );
+  return <C size={size} color={color} weight={weight} {...HIDDEN} />;
 }
