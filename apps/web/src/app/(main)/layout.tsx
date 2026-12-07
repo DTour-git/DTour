@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { getConfig, getExamWindows, getLoungeRooms, getModQueue, getMySuspension, openReportCount, pickExamCountdown } from '@dtour/shared';
+import { getExamWindows, getLoungeRooms, getModQueue, getMySuspension, openReportCount, pickExamCountdown } from '@dtour/shared';
+import { siteConfig } from '@/lib/page-data';
 import { currentSession, currentUser } from '@/lib/supabase-server';
 import { Shell } from '@/components/shell/Shell';
 import { Header } from '@/components/shell/Header';
@@ -11,7 +12,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   const { sb, user } = await currentSession();
   const [{ me }, config, examWindows, rooms, mySuspension] = await Promise.all([
     currentUser(),
-    getConfig(sb),
+    siteConfig(),
     getExamWindows(sb),
     getLoungeRooms(sb),
     user ? getMySuspension(sb, user.userId) : null,

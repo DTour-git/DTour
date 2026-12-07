@@ -6,7 +6,6 @@ import {
   getAcceptedBy,
   dayOfMonth,
   deadlineText,
-  getConfig,
   getToday,
   markdownExcerpt,
   n,
@@ -19,6 +18,7 @@ import {
   type ThreadCard,
   type Tone,
 } from '@dtour/shared';
+import { siteConfig } from '@/lib/page-data';
 import { currentSession, currentUser } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { CmykNum, FlairTag, Halftone, Seal, Tag, TONE_CSS, pad2 } from '@/components/ui';
@@ -44,7 +44,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const { sb } = await currentSession();
   // Only the "My branch" tab needs the profile (for the branch) before the feed can load.
   const branch = tab === 'branch' ? ((await currentUser()).me?.profile.branch_code ?? null) : null;
-  const [d, config] = await Promise.all([getToday(sb, tab, branch), getConfig(sb)]);
+  const [d, config] = await Promise.all([getToday(sb, tab, branch), siteConfig()]);
   const week = config ? weekOfSem(config.sem_start) : null;
   const f = d.featured;
 
