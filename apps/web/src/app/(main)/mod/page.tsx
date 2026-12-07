@@ -24,6 +24,7 @@ export default async function ModPage() {
       <div style={{ font: 'italic 400 19px var(--font-body)', color: 'var(--color-neutral-800)', marginTop: 6 }}>
         Reported posts, new guides and wiki edits wait here for a moderator.
       </div>
+      <h2 className="sr-only">Review queue</h2>
       <ModQueue articles={q.articles} revisions={q.revisions} reports={reports} />
       <Suspensions items={suspensions} />
       <h2 className="display" style={{ fontSize: 34, margin: '64px 0 0', letterSpacing: '-.02em' }}>

@@ -9,13 +9,16 @@ const PAGES = [
   '/boards',
   '/b/coe-sem-3',
   '/b/coe-sem-3/1',
+  '/b/food-hangouts/9',
   '/wiki',
   '/wiki/the-week-before-end-sems',
+  '/library',
   '/library/coe/3',
   '/library/subject/CO201',
   '/societies',
   '/teams',
   '/kahan-chalein',
+  '/lounge',
   '/u/priya.s',
   '/login',
 ];
@@ -102,7 +105,21 @@ test.describe('accessibility', () => {
   test('main pages have a sound outline and named controls (member)', async ({ page }) => {
     await signIn(page);
     for (const path of PAGES.filter((p) => p !== '/login')) await check(page, path);
-    await check(page, '/u/e2e.student');
+    // Pages only a member sees: their own profile's private tabs and the composer in each post type.
+    for (const path of [
+      '/u/e2e.student',
+      '/u/e2e.student?tab=saved',
+      '/u/e2e.student?tab=drafts',
+      '/new',
+      '/new?type=question',
+      '/new?type=poll',
+    ])
+      await check(page, path);
+  });
+
+  test('the moderation page has a sound outline and named controls (moderator)', async ({ page }) => {
+    await signIn(page, 'e2e.moderator', '/mod');
+    await check(page, '/mod');
   });
 
   test('the skip link is the first Tab stop and jumps to the content', async ({ page }) => {
