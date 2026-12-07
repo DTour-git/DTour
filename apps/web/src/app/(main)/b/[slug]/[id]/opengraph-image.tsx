@@ -1,3 +1,4 @@
+import { threadShareCard } from '@dtour/shared';
 import { supabaseServer } from '@/lib/supabase-server';
 import { ogImage, size as imageSize, contentType as imageType } from '@/lib/og';
 
@@ -8,9 +9,8 @@ export const contentType = imageType;
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
-    const sb = await supabaseServer();
-    const { data } = await sb.from('threads').select('title,board:boards(name)').eq('id', Number(id)).maybeSingle();
-    if (data) return await ogImage(data.title, data.board?.name);
+    const card = await threadShareCard(await supabaseServer(), Number(id));
+    if (card) return await ogImage(card.title, card.boardName ?? undefined);
   } catch {
     /* fall through to the default card: a share image must never fail */
   }

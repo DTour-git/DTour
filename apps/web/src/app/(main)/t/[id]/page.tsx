@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { threadBoardSlug } from '@dtour/shared';
 import { currentSession } from '@/lib/supabase-server';
 import { parseId } from '@/lib/routes';
 
@@ -8,8 +9,7 @@ export default async function ThreadShortLink({ params }: { params: Promise<{ id
   const threadId = parseId(id);
   if (threadId == null) notFound();
   const { sb } = await currentSession();
-  const { data } = await sb.from('threads').select('id,board:boards(slug)').eq('id', threadId).maybeSingle();
-  const slug = (data as unknown as { board: { slug: string } } | null)?.board.slug;
+  const slug = await threadBoardSlug(sb, threadId);
   if (!slug) notFound();
-  redirect(`/b/${slug}/${id}`);
+  redirect(`/b/${slug}/${threadId}`);
 }

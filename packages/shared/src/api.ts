@@ -523,6 +523,46 @@ export async function getAcceptedBy(sb: DB, threadId: number): Promise<string | 
   return row?.accepted ? acceptedByName(row.accepted) : null;
 }
 
+/** The board a thread lives on, for the /t/{id} short link; null when there's no such thread. */
+export async function threadBoardSlug(sb: DB, threadId: number): Promise<string | null> {
+  const row = must(await sb.from('threads').select('board:boards(slug)').eq('id', threadId).maybeSingle());
+  return row?.board?.slug ?? null;
+}
+
+/** A thread's title and board name, for its share image; null when there's no such thread. */
+export async function threadShareCard(sb: DB, threadId: number): Promise<{ title: string; boardName: string | null } | null> {
+  const row = must(await sb.from('threads').select('title,board:boards(name)').eq('id', threadId).maybeSingle());
+  return row && { title: row.title, boardName: row.board?.name ?? null };
+}
+
+/**
+ * Everything public the sitemap lists. Pending and demo content stay out (removed threads are
+ * deleted rows). Supabase returns at most 1000 rows per request, so threads are read in pages.
+ * Throws on any failed query: a shortened list would be taken by crawlers as complete.
+ */
+export async function getSitemapEntries(sb: DB) {
+  const [boards, articles, subjects] = await Promise.all([
+    sb.from('boards').select('slug').is('link_screen', null),
+    sb.from('wiki_articles').select('slug,updated_at').eq('status', 'published').eq('is_demo', false),
+    sb.from('subjects').select('code'),
+  ]);
+  const threads: { id: number; updated_at: string; boardSlug: string }[] = [];
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const rows = must(
+      await sb
+        .from('threads')
+        .select('id,updated_at,board:boards(slug)')
+        .eq('is_demo', false)
+        .order('id')
+        .range(from, from + PAGE - 1),
+    );
+    for (const t of rows) if (t.board) threads.push({ id: t.id, updated_at: t.updated_at, boardSlug: t.board.slug });
+    if (rows.length < PAGE) break;
+  }
+  return { boards: must(boards), articles: must(articles), subjects: must(subjects), threads };
+}
+
 // ── Thread page ───────────────────────────────────────────────────────────
 export async function getThread(sb: DB, id: number, userId: string | null) {
   // One round of parallel requests. Poll options come embedded in the thread row (an empty list for
