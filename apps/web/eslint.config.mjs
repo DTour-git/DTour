@@ -5,6 +5,21 @@ import nextTs from 'eslint-config-next/typescript';
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // All data access goes through packages/shared/src/api.ts (AGENTS.md). Storage buckets and
+  // realtime channels are fine here; e2e tests set up data directly and aren't covered.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.type='MemberExpression'][callee.property.name=/^(from|rpc)$/][arguments.0.type='Literal']:not([callee.object.property.name='storage']):not([callee.object.name='Array'])",
+          message: 'Query Supabase through a function in packages/shared/src/api.ts, not from a screen (see AGENTS.md).',
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
