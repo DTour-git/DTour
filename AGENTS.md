@@ -84,9 +84,9 @@ CI (`.github/workflows/ci.yml`) runs two jobs on every PR and every push to `mai
 
 ## Architecture rules
 
-- **All data access goes through `packages/shared/src/api.ts`.** Each function takes a Supabase client, so web (server and browser) and mobile share the same queries and view models. Add a function there rather than writing ad-hoc queries in a screen.
+- **All data access goes through `packages/shared/src/api.ts`.** Each function takes a Supabase client, so web (server and browser) and mobile share the same queries and view models. Add a function there rather than writing ad-hoc queries in a screen. ESLint enforces this in both apps' `src/`: `.from('table')` and `.rpc('fn')` are errors there (Storage buckets and realtime channels are fine).
 - **Web pages** are Server Components. They load data with `const { sb, me } = await currentUser()` from `src/lib/supabase-server.ts`. Interactive parts are small `'use client'` components that write with `supabaseBrowser()` and then call `router.refresh()`.
-- **Mobile screens** load with `useData(() => apiFn(supabase, …), deps)`, which refetches on focus and supports pull-to-refresh, and update optimistically.
+- **Mobile screens** load with `useData(() => apiFn(supabase, …), deps)`, which refetches on focus and supports pull-to-refresh, and update optimistically. Show `<LoadError error={error} onRetry={reload} />` above the screen's main list, and on a detail screen whose loader returns `null` for a missing row, `<NotFound>` once `loaded` is true. Load failures that aren't network errors (`isNetworkError`) go to Sentry automatically.
 - **Shared design values.**
   - Web uses the CSS variables from `apps/web/src/styles/broadsheet.css`, copied from the design tokens.
   - Mobile uses `colors`, `tone` and `tint` from `@dtour/shared` tokens.
