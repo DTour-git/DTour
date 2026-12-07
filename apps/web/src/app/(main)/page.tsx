@@ -3,7 +3,7 @@ import {
   ago,
   atHandle,
   clock,
-  DELETED_PERSON,
+  getAcceptedBy,
   dayOfMonth,
   deadlineText,
   getConfig,
@@ -463,17 +463,12 @@ function boardRootName(t: ThreadCard) {
 
 async function AcceptedBy({ threadId }: { threadId: number }) {
   const { sb } = await currentSession();
-  const { data } = await sb
-    .from('threads')
-    .select('accepted:replies!threads_accepted_fk(society:societies(name),author:profiles!replies_author_id_fkey(handle))')
-    .eq('id', threadId)
-    .single();
-  const a = (data as unknown as { accepted: { society: { name: string } | null; author: { handle: string } | null } | null })?.accepted;
-  if (!a) return null;
+  const name = await getAcceptedBy(sb, threadId);
+  if (!name) return null;
   return (
     <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <Icon name="check-circle" size={18} color="var(--color-accent)" />
-      Answered by {a.society?.name ?? (a.author ? `@${a.author.handle}` : DELETED_PERSON.handle)}
+      Answered by {name}
     </span>
   );
 }

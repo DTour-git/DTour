@@ -483,6 +483,23 @@ export async function setBoardJoined(sb: DB, boardId: string, userId: string, jo
   else await sb.from('board_members').delete().eq('board_id', boardId).eq('user_id', userId);
 }
 
+/** Who wrote a thread's accepted answer, for "Answered by …": the society it was posted as, else "@handle". */
+export function acceptedByName(a: { society: { name: string } | null; author: { handle: string } | null }): string {
+  return a.society?.name ?? atHandle(a.author ?? DELETED_PERSON);
+}
+
+/** "Answered by …" for a thread card, or null when the thread has no accepted answer. */
+export async function getAcceptedBy(sb: DB, threadId: number): Promise<string | null> {
+  const row = must(
+    await sb
+      .from('threads')
+      .select('accepted:replies!threads_accepted_fk(society:societies(name),author:profiles!replies_author_id_fkey(handle))')
+      .eq('id', threadId)
+      .maybeSingle(),
+  );
+  return row?.accepted ? acceptedByName(row.accepted) : null;
+}
+
 // ── Thread page ───────────────────────────────────────────────────────────
 export async function getThread(sb: DB, id: number, userId: string | null) {
   // One round of parallel requests. Poll options come embedded in the thread row (an empty list for

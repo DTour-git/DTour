@@ -1,6 +1,7 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  acceptedByName,
   DELETED_PERSON,
   IMAGE_MIME_TYPES,
   LIBRARY_FILE_ACCEPT,
@@ -220,5 +221,15 @@ describe('saveCampusItem validation', () => {
     await expect(save('society', { name: 'X', tint: 'red' })).rejects.toThrow('Tint must be accent, accent2 or neutral.');
     await expect(save('society', { name: 'X' })).rejects.toThrow('A new society needs its first lead.');
     await expect(save('society', { name: '', lead: '' }, 's1')).rejects.toThrow('Name is required.');
+  });
+});
+
+describe('acceptedByName', () => {
+  it('prefers the society an answer was posted as', () => {
+    expect(acceptedByName({ society: { name: 'IEEE DTU' }, author: { handle: 'asha' } })).toBe('IEEE DTU');
+  });
+  it('falls back to the author, and to "[deleted user]" with no @ when they are gone', () => {
+    expect(acceptedByName({ society: null, author: { handle: 'asha' } })).toBe('@asha');
+    expect(acceptedByName({ society: null, author: null })).toBe('[deleted user]');
   });
 });
