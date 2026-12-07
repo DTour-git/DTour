@@ -113,3 +113,17 @@ test('a guide shows its title only once it is published', async ({ page }) => {
   expect(await page.title()).toBe('Page not found · DTour');
   expect(await page.content()).not.toContain('E2E SEO waiting');
 });
+
+test('a thread page links a share image that renders, and an unknown thread gets the default card', async ({ page, request }) => {
+  // Thread 3 is in the demo seed. Next adds a hash to the image route, so take it from the page head.
+  await page.goto('/b/campus-buzz/3');
+  const image = await page.locator('meta[property="og:image"]').first().getAttribute('content');
+  expect(image).toMatch(/\/b\/campus-buzz\/3\/opengraph-image/);
+  const path = new URL(image!).pathname;
+  for (const url of [path, path.replace('/3/', '/999999999/')]) {
+    const res = await request.get(url);
+    expect(res.status(), url).toBe(200);
+    expect(res.headers()['content-type'], url).toBe('image/png');
+    expect((await res.body()).length, url).toBeGreaterThan(1000);
+  }
+});

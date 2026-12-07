@@ -1,6 +1,8 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  getSitemapEntries,
+  threadBoardSlug,
   deleteDraft,
   fileSizeLabel,
   getDraft,
@@ -281,5 +283,44 @@ describe('composer helpers', () => {
   it('fileSizeLabel rounds to one decimal in MB', () => {
     expect(fileSizeLabel(1048576)).toBe('1.0 MB');
     expect(fileSizeLabel(0)).toBe('0.0 MB');
+  });
+});
+
+describe('route helpers', () => {
+  /** A fake client: `rows(table, from, to)` answers each request; `range` is honoured for paging. */
+  function fakeDb(rows: (table: string, from: number, to: number) => unknown) {
+    const ranges: [number, number][] = [];
+    const from = (table: string) => {
+      let r: [number, number] = [0, 999];
+      const q: Record<string, unknown> = {};
+      for (const m of ['select', 'is', 'eq', 'order', 'maybeSingle']) q[m] = () => q;
+      q.range = (a: number, b: number) => ((r = [a, b]), table === 'threads' && ranges.push(r), q);
+      q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows(table, ...r), error: null }).then(ok);
+      return q;
+    };
+    return { sb: { from } as never, ranges };
+  }
+
+  it('getSitemapEntries reads threads 1000 at a time until a short page', async () => {
+    const page = (n: number, start: number) =>
+      Array.from({ length: n }, (_, i) => ({ id: start + i, updated_at: 'u', board: { slug: 'b' } }));
+    const { sb, ranges } = fakeDb((t, from) => (t === 'threads' ? (from === 0 ? page(1000, 1) : page(3, 1001)) : []));
+    const { threads } = await getSitemapEntries(sb);
+    expect(ranges).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
+    expect(threads).toHaveLength(1003);
+    expect(threads[1002]).toEqual({ id: 1003, updated_at: 'u', boardSlug: 'b' });
+  });
+
+  it('getSitemapEntries leaves out a thread whose board it cannot see', async () => {
+    const { sb } = fakeDb((t) => (t === 'threads' ? [{ id: 1, updated_at: 'u', board: null }] : []));
+    expect((await getSitemapEntries(sb)).threads).toEqual([]);
+  });
+
+  it('threadBoardSlug is null for a missing thread', async () => {
+    expect(await threadBoardSlug(fakeDb(() => null).sb, 5)).toBeNull();
+    expect(await threadBoardSlug(fakeDb(() => ({ board: { slug: 'coe' } })).sb, 5)).toBe('coe');
   });
 });
