@@ -2,10 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { Session } from '@supabase/supabase-js';
-import { getMySuspension, suspensionText, type ProfileRow } from '@dtour/shared';
+import { getMySuspension, getProfileById, isNetworkError, suspensionText, type ProfileRow } from '@dtour/shared';
 import { supabase } from './supabase';
 import { unregisterPush } from './push';
-import { setMonitoringUser } from './monitoring';
+import { reportError, setMonitoringUser } from './monitoring';
 
 interface AuthCtx {
   ready: boolean;
@@ -67,15 +67,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSuspension(null);
       return;
     }
-    const [{ data, error }, mine] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle(),
+    const [found, mine] = await Promise.all([
+      getProfileById(supabase, s.user.id).then(
+        (row) => ({ row }),
+        (error: unknown) => ({ row: null, error }),
+      ),
       getMySuspension(supabase, s.user.id).catch(() => null),
     ]);
-    setProfile(data);
+    setProfile(found.row);
     setSuspension(mine);
+    if ('error' in found) {
+      // Couldn't ask (offline, or a real fault): keep the sign-in and try again on the next load.
+      if (!isNetworkError(found.error)) reportError(found.error);
+      return;
+    }
     // A saved sign-in whose account no longer exists (deleted, or the database was reset):
     // drop it on this device so the app opens signed out instead of hanging.
-    if (!data && !error) await signOut({ scope: 'local' });
+    if (!found.row) await signOut({ scope: 'local' });
   }, []);
 
   useEffect(() => {

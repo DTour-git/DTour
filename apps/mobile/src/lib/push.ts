@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { registerPushToken, removePushToken } from '@dtour/shared';
 import { supabase } from './supabase';
 
 type NotificationsModule = typeof import('expo-notifications');
@@ -37,8 +38,7 @@ export async function registerPush(requestPermission = false) {
   if (!projectId) throw new Error('Set up the Expo EAS project before enabling phone notifications.');
   const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
   // The RPC takes the token over from whoever registered it before on this phone (#44).
-  const { error } = await supabase.rpc('register_push_token', { p_token: token, p_platform: Platform.OS });
-  if (error) throw error;
+  await registerPushToken(supabase, token, Platform.OS);
   await AsyncStorage.setItem(TOKEN_KEY, token).catch(() => {});
   return true;
 }
@@ -47,7 +47,6 @@ export async function registerPush(requestPermission = false) {
 export async function unregisterPush() {
   const token = await AsyncStorage.getItem(TOKEN_KEY).catch(() => null);
   if (!token) return;
-  const { error } = await supabase.from('device_push_tokens').delete().eq('token', token);
-  if (error) throw error;
+  await removePushToken(supabase, token);
   await AsyncStorage.removeItem(TOKEN_KEY).catch(() => {});
 }
