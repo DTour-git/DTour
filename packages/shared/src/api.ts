@@ -124,6 +124,14 @@ function must<R extends { data: unknown; error: { message: string } | null }>(r:
 /** True for the database's "Slow down a little — try again in …" error (SQLSTATE DT429, see the rate_limits migration). */
 export const isRateLimited = (e: unknown) => e instanceof Error && e.message.startsWith('Slow down a little');
 
+/**
+ * True when a request never reached the server (offline, DNS, timeout, aborted): the device's
+ * problem, not a bug worth reporting. postgrest-js turns a failed fetch into "<ErrorName>: <message>"
+ * (e.g. "TypeError: Failed to fetch", "TypeError: Network request failed"), which must() keeps;
+ * database errors carry PostgREST's own message, and our own bugs have no name prefix.
+ */
+export const isNetworkError = (e: unknown) => e instanceof Error && /^(TypeError|FetchError|AbortError|TimeoutError): /.test(e.message);
+
 // ── Session & config ──────────────────────────────────────────────────────
 export interface Me {
   userId: string;

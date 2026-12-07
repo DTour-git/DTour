@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
 import {
   DELETED_PERSON,
   atHandle,
@@ -6,6 +7,8 @@ import {
   getBoard,
   getThread,
   hotness,
+  getConfig,
+  isNetworkError,
   isRateLimited,
   matchesSkills,
   nextHandleChange,
@@ -89,6 +92,33 @@ describe('isRateLimited', () => {
     expect(isRateLimited(new Error('Slow down a little — try again in a minute.'))).toBe(true);
     expect(isRateLimited(new Error('permission denied'))).toBe(false);
     expect(isRateLimited('Slow down a little')).toBe(false);
+  });
+});
+
+describe('isNetworkError', () => {
+  it('is true for what a real client throws when the request never reaches the server', async () => {
+    vi.useFakeTimers(); // postgrest-js retries failed GETs with 1s, 2s, 4s backoff
+    try {
+      for (const failure of [new TypeError('Failed to fetch'), new TypeError('Network request failed')]) {
+        const sb = createClient('http://127.0.0.1:1', 'sb_publishable_test', {
+          auth: { persistSession: false, autoRefreshToken: false },
+          global: { fetch: () => Promise.reject(failure) },
+        });
+        const result = getConfig(sb as never).catch((e: unknown) => e);
+        await vi.runAllTimersAsync();
+        const e = await result;
+        expect(e).toBeInstanceOf(Error);
+        expect(isNetworkError(e)).toBe(true);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('is false for database errors and for bugs in our own code', () => {
+    expect(isNetworkError(new Error('permission denied for table app_config'))).toBe(false);
+    expect(isNetworkError(new Error('Slow down a little — try again in a minute.'))).toBe(false);
+    expect(isNetworkError(new TypeError("Cannot read properties of undefined (reading 'id')"))).toBe(false);
+    expect(isNetworkError('TypeError: Failed to fetch')).toBe(false);
   });
 });
 
