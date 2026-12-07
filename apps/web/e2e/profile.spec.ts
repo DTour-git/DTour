@@ -30,6 +30,31 @@ test.describe('profile', () => {
     await expect(page.getByText(bio)).toBeVisible();
   });
 
+  test('your own profile lists your drafts, and nobody else sees the tab', async ({ page }) => {
+    const title = `e2e draft ${Date.now()}`;
+    const res = await fetch(`${devAdmin.url}/rest/v1/drafts`, {
+      method: 'POST',
+      headers: { ...devAdmin.headers, Prefer: 'return=minimal' },
+      body: JSON.stringify({ user_id: STUDENT_ID, kind: 'discussion', title }),
+    });
+    if (!res.ok) throw new Error(`Draft insert failed: ${res.status} ${await res.text()}`);
+    try {
+      await signIn(page, 'e2e.student', '/u/e2e.student?tab=drafts');
+      await expect(page.getByRole('link', { name: /^Drafts · \d+$/ })).toBeVisible();
+      await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveAttribute('href', /^\/new\?draft=/);
+
+      await page.goto('/u/segfault_sneha?tab=drafts');
+      await expect(page.getByRole('link', { name: 'Threads' })).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Drafts/ })).toHaveCount(0);
+      await expect(page.getByText(title)).toHaveCount(0);
+    } finally {
+      await fetch(`${devAdmin.url}/rest/v1/drafts?user_id=eq.${STUDENT_ID}&title=eq.${encodeURIComponent(title)}`, {
+        method: 'DELETE',
+        headers: devAdmin.headers,
+      });
+    }
+  });
+
   test('visitors see "Open to teams" only once the student opts in', async ({ page, browser }) => {
     const skill = `e2e-skill-${Date.now()}`;
     const visitor = await (await browser.newContext()).newPage();

@@ -47,7 +47,11 @@ export default async function ProfilePage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const [{ handle }, { tab = 'activity' }] = await Promise.all([params, searchParams]);
-  const [{ sb, me }, d] = await Promise.all([currentUser(), profilePage(handle)]);
+  const user = currentUser();
+  // On your own profile, load saves and drafts as soon as your profile row says so, alongside the
+  // rest of the profile's data rather than after it.
+  const own = user.then(({ sb, me }) => (me?.profile.handle === handle ? Promise.all([getSaved(sb, me.userId), getDrafts(sb)]) : null));
+  const [{ sb, me }, d, ownLists] = await Promise.all([user, profilePage(handle), own]);
   if (!d) {
     // A recently changed handle: send old links to the new profile.
     const moved = await currentHandle(sb, handle);
@@ -56,7 +60,7 @@ export default async function ProfilePage({
   }
   const p = d.profile;
   const mine = me?.userId === p.id;
-  const [saved, drafts] = mine ? await Promise.all([getSaved(sb, p.id), getDrafts(sb)]) : [[], []];
+  const [saved, drafts] = mine ? (ownLists ?? (await Promise.all([getSaved(sb, p.id), getDrafts(sb)]))) : [[], []];
   const f = flair(p.branch_code, p.grad_year);
   const yl = yearLabel(p.semester);
   const max = Math.max(1, ...d.karmaBreakdown.map((k) => k.amount));
