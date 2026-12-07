@@ -19,6 +19,10 @@ import {
   suggestWikiEdit,
   uploadImage,
   uploadLibraryItem,
+  deleteDraft,
+  getDraft,
+  getSubjectOptions,
+  setThreadAttachment,
   type ProfileRow,
   type SocietyLite,
 } from '@dtour/shared';
@@ -86,15 +90,15 @@ function Composer({ me }: { me: ProfileRow }) {
       boardPicker(supabase),
       myPostingSocieties(supabase, me.id),
       params.edit ? getArticle(supabase, params.edit, me.id) : null,
-      supabase.from('subjects').select('code,name').order('code'),
-      params.draft ? supabase.from('drafts').select('*').eq('id', params.draft).eq('user_id', me.id).maybeSingle() : null,
+      getSubjectOptions(supabase),
+      params.draft ? getDraft(supabase, me.id, params.draft) : null,
     ]);
     if (editing) {
       setTitle(editing.article.title);
       setBody(editing.article.body);
     }
-    if (draft?.data && restoredDraft.current !== draft.data.id) {
-      const saved = draft.data;
+    if (draft && restoredDraft.current !== draft.id) {
+      const saved = draft;
       restoredDraft.current = saved.id;
       const payload = saved.payload as Record<string, unknown>;
       setType(TYPES.find(([kind]) => kind === saved.kind)?.[0] ?? 'thread');
@@ -117,7 +121,7 @@ function Composer({ me }: { me: ProfileRow }) {
       setApplyUrl(typeof payload.applyUrl === 'string' ? payload.applyUrl : '');
       setDraftId(saved.id);
     }
-    return { boards, societies: societies as SocietyLite[], editing, subjects: subjects.data ?? [], draft: draft?.data ?? null };
+    return { boards, societies: societies as SocietyLite[], editing, subjects, draft };
   });
   const editing = data?.editing ?? null;
   const isMod = me.role === 'moderator' || me.role === 'admin';
@@ -162,7 +166,7 @@ function Composer({ me }: { me: ProfileRow }) {
   };
 
   const discardDraft = async () => {
-    if (draftId) await supabase.from('drafts').delete().eq('id', draftId);
+    if (draftId) await deleteDraft(supabase, me.id, draftId);
   };
 
   const save = async () => {
@@ -338,18 +342,12 @@ function Composer({ me }: { me: ProfileRow }) {
             contentType: file.mimeType ?? 'application/octet-stream',
             size: file.size ?? bytes.byteLength,
           });
-          const { error } = await supabase
-            .from('threads')
-            .update({
-              attachment: {
-                name: file.name,
-                size: `${((file.size ?? bytes.byteLength) / 1048576).toFixed(1)} MB`,
-                subject: subjectCode,
-                library_item_id: itemId,
-              },
-            })
-            .eq('id', id);
-          if (error) throw error;
+          await setThreadAttachment(supabase, id, {
+            name: file.name,
+            bytes: file.size ?? bytes.byteLength,
+            subject: subjectCode,
+            libraryItemId: itemId,
+          });
         } catch (error) {
           Alert.alert('Post published', `The attachment could not be added: ${(error as Error).message}`);
         }

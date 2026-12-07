@@ -1,6 +1,7 @@
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import {
+  getLeadStory,
   DELETED_PERSON,
   atHandle,
   clock,
@@ -38,31 +39,14 @@ export default function Today() {
   const { unread } = useNotifications();
   const { data, refreshing, refresh, error, reload } = useData(async () => {
     const [lead, timeline, threads, config, exam] = await Promise.all([
-      supabase
-        .from('threads')
-        .select(
-          'id,title,created_at,reply_count,image_label,image_path,author:profiles!threads_author_id_fkey(handle),society:societies(verified)',
-        )
-        .eq('kind', 'news')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+      getLeadStory(supabase),
       getTimeline(supabase),
       listThreads(supabase, { tab: 'hot', excludeNews: true, limit: 3 }),
       getConfig(supabase),
       getExamCountdown(supabase, me),
     ]);
     return {
-      lead: lead.data as unknown as {
-        id: number;
-        title: string;
-        created_at: string;
-        reply_count: number;
-        image_label: string | null;
-        image_path: string | null;
-        author: { handle: string } | null;
-        society: { verified: boolean } | null;
-      } | null,
+      lead,
       timeline,
       threads,
       config,

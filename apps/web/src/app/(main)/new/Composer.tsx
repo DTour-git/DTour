@@ -15,6 +15,8 @@ import {
   similarThreads,
   uploadImage,
   uploadLibraryItem,
+  deleteDraft,
+  setThreadAttachment,
   type Database,
   type PostType,
   type ProfileRow,
@@ -191,7 +193,7 @@ export function Composer({
     setBusy(true);
     try {
       const discardDraft = async () => {
-        if (draftId) await sb.from('drafts').delete().eq('id', draftId).eq('user_id', me.id);
+        if (draftId) await deleteDraft(sb, me.id, draftId);
       };
       if (type === 'article') {
         const coverPath = cover ? await uploadImage(sb, me.id, cover, cover.name, cover.type) : null;
@@ -264,18 +266,7 @@ export function Composer({
             contentType: file.type || 'application/octet-stream',
             size: file.size,
           });
-          const { error } = await sb
-            .from('threads')
-            .update({
-              attachment: {
-                name: file.name,
-                size: `${(file.size / 1048576).toFixed(1)} MB`,
-                subject: fileSubject,
-                library_item_id: itemId,
-              },
-            })
-            .eq('id', id);
-          if (error) throw error;
+          await setThreadAttachment(sb, id, { name: file.name, bytes: file.size, subject: fileSubject, libraryItemId: itemId });
         } catch (error) {
           toast(`Post published, but the attachment failed: ${(error as Error).message}`);
         }
