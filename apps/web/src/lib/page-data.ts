@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { getArticle, getBoard, getLibrary, getProfile, getSubject, getThread, type FeedTab } from '@dtour/shared';
+import { getArticle, getBoard, getConfig, getLibrary, getProfile, getSubject, getThread, type FeedTab } from '@dtour/shared';
 import { currentSession } from './supabase-server';
 
 // Page data, memoised per request: a page's generateMetadata and the page itself call these with the
@@ -35,4 +35,10 @@ export const subjectPage = cache(async (code: string) => {
 export const libraryPage = cache(async (branch: string, sem: number) => {
   const { sb } = await currentSession();
   return getLibrary(sb, branch, sem);
+});
+
+/** The app_config row (semester dates, masthead). The layout and the Today and Boards pages share one fetch. */
+export const siteConfig = cache(async () => {
+  const { sb } = await currentSession();
+  return getConfig(sb);
 });
