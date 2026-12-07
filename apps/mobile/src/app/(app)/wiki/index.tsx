@@ -6,12 +6,12 @@ import { supabase } from '@/lib/supabase';
 import { useData } from '@/lib/useData';
 import { T, Kicker } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { AppBar, Halftone, IconBtn, Pill, PillRow, Screen, SectionRule, rowRule } from '@/components/ui';
+import { AppBar, Halftone, IconBtn, Pill, PillRow, Screen, SectionRule, rowRule, LoadError } from '@/components/ui';
 
 export default function WikiIndex() {
   const router = useRouter();
   const [topic, setTopic] = useState<number | null>(null);
-  const { data, refreshing, refresh } = useData(() => getWikiIndex(supabase));
+  const { data, refreshing, refresh, error, reload } = useData(() => getWikiIndex(supabase));
   const checked = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : null);
   return (
     <Screen>
@@ -28,6 +28,7 @@ export default function WikiIndex() {
           </>
         }
       />
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

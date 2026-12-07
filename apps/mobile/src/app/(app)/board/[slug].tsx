@@ -8,7 +8,7 @@ import { countLabel } from '@/lib/a11y';
 import { usePresence } from '@/lib/presence';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { AppBar, FlairTag, IconBtn, Pill, PillRow, Screen, rowRule, PrimaryBtn } from '@/components/ui';
+import { AppBar, FlairTag, IconBtn, Pill, PillRow, Screen, rowRule, PrimaryBtn, LoadError } from '@/components/ui';
 
 export default function Board() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -16,7 +16,7 @@ export default function Board() {
   const { online } = usePresence();
   const [tab, setTab] = useState<FeedTab>('hot');
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const { data, refreshing, refresh } = useData(() => getBoard(supabase, slug, tab, limit), [slug, tab, limit]);
+  const { data, refreshing, refresh, error, reload } = useData(() => getBoard(supabase, slug, tab, limit), [slug, tab, limit]);
   return (
     <Screen>
       <AppBar
@@ -47,6 +47,7 @@ export default function Board() {
           <Pill key={c.id} label={c.short_name ?? c.name} onPress={() => router.push(`/board/${c.slug}`)} />
         ))}
       </PillRow>
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

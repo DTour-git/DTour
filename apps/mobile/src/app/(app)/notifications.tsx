@@ -10,13 +10,13 @@ import { appRoute } from '@/lib/routes';
 import { notificationLabel } from '@/lib/a11y';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { AppBar, Avatar, Screen, rowRule } from '@/components/ui';
+import { AppBar, Avatar, Screen, rowRule, LoadError } from '@/components/ui';
 
 export default function Notifications() {
   const me = useMe();
   const router = useRouter();
   const { setUnread, version } = useNotifications();
-  const { data, refreshing, refresh } = useData(() => getNotifications(supabase), [version]);
+  const { data, refreshing, refresh, error, reload } = useData(() => getNotifications(supabase), [version]);
   useEffect(() => {
     if (data?.some((n) => !n.read_at)) markNotificationsRead(supabase).then(() => setUnread(0));
   }, [data, setUnread]);
@@ -24,6 +24,7 @@ export default function Notifications() {
   return (
     <Screen>
       <AppBar title="Notifications" />
+      <LoadError error={error} onRetry={reload} />
       <FlatList
         data={data ?? []}
         keyExtractor={(n) => String(n.id)}

@@ -31,7 +31,7 @@ import { usePresence } from '@/lib/presence';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
 import { Markdown, MentionText } from '@/components/Markdown';
-import { AppBar, Avatar, FlairTag, IconBtn, Screen, Seal, Tag } from '@/components/ui';
+import { AppBar, Avatar, FlairTag, IconBtn, Screen, Seal, Tag, LoadError, NotFound } from '@/components/ui';
 import { ActionSheet, EditSheet, ReportSheet, type SheetAction } from '@/components/Sheets';
 
 export default function Thread() {
@@ -40,7 +40,10 @@ export default function Thread() {
   const me = useMe();
   const requireMe = useRequireMe();
   const { online, setBoard } = usePresence();
-  const { data, setData, refreshing, refresh, reload } = useData(() => getThread(supabase, Number(id), me?.id ?? null), [id]);
+  const { data, setData, refreshing, refresh, reload, error, loaded } = useData(
+    () => getThread(supabase, Number(id), me?.id ?? null),
+    [id],
+  );
   const [sort, setSort] = useState<'best' | 'newest'>('best');
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<ReplyNode | null>(null);
@@ -64,6 +67,8 @@ export default function Thread() {
     return (
       <Screen>
         <AppBar />
+        <LoadError error={error} onRetry={reload} />
+        {loaded && !error && <NotFound>This thread isn’t here any more. It may have been deleted.</NotFound>}
       </Screen>
     );
   const t = data.thread;
@@ -215,6 +220,7 @@ export default function Thread() {
       )}
       <ReportSheet target={report} onClose={() => setReport(null)} onDone={(msg) => Alert.alert(msg)} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <LoadError error={error} onRetry={reload} />
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

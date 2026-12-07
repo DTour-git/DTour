@@ -27,7 +27,7 @@ import { appRoute } from '@/lib/routes';
 import { pushSupported, registerPush } from '@/lib/push';
 import { T, Kicker } from './T';
 import { Icon } from './Icon';
-import { AppBar, Avatar, CmykNum, IconBtn, PrimaryBtn, Screen, Tag, rowRule } from './ui';
+import { AppBar, Avatar, CmykNum, IconBtn, PrimaryBtn, Screen, Tag, rowRule, LoadError, NotFound } from './ui';
 
 const ACT_ICON: Record<string, string> = {
   accepted: 'check-circle',
@@ -48,12 +48,14 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
   const router = useRouter();
   const { profile: me, refreshProfile } = useAuth();
   const requireMe = useRequireMe();
-  const { data, refreshing, refresh, reload } = useData(async () => {
+  const [moving, setMoving] = useState(false); // an old handle is redirecting: don't flash "not found"
+  const { data, refreshing, refresh, reload, error, loaded } = useData(async () => {
     const p = await getProfile(supabase, handle);
     if (!p && !isTab) {
       // A recently changed handle: open the new profile instead.
       const moved = await currentHandle(supabase, handle);
       if (moved) {
+        setMoving(true);
         router.replace(`/u/${moved}`);
         return null;
       }
@@ -64,7 +66,14 @@ export function ProfileView({ handle, isTab }: { handle: string; isTab?: boolean
   }, [handle]);
   const [tab, setTab] = useState<'activity' | 'threads' | 'saved' | 'library' | 'drafts'>('activity');
   const [editing, setEditing] = useState(false);
-  if (!data) return <Screen>{!isTab && <AppBar />}</Screen>;
+  if (!data)
+    return (
+      <Screen>
+        {!isTab && <AppBar />}
+        <LoadError error={error} onRetry={reload} />
+        {loaded && !error && !moving && <NotFound>No one on DTour has this handle.</NotFound>}
+      </Screen>
+    );
   const p = data.profile;
   const mine = me?.id === p.id;
   const f = flair(p.branch_code, p.grad_year);

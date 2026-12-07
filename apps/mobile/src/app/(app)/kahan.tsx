@@ -19,7 +19,7 @@ import { useData } from '@/lib/useData';
 import { likeLabel } from '@/lib/a11y';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { AppBar, Halftone, IconBtn, Pill, PillRow, PrimaryBtn, Screen, SectionRule, rowRule } from '@/components/ui';
+import { AppBar, Halftone, IconBtn, Pill, PillRow, PrimaryBtn, Screen, SectionRule, rowRule, LoadError } from '@/components/ui';
 
 const FILTERS: [string, string, 'accent' | 'accent2' | undefined][] = [
   ['all', 'Everything', undefined],
@@ -38,7 +38,7 @@ export default function Kahan() {
   const [saving, setSaving] = useState(false);
   const [place, setPlace] = useState({ category: 'nearby', name: '', where: '', price: '' });
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
-  const { data, setData, refreshing, refresh, reload } = useData(() => getPlaces(supabase, me?.id ?? null));
+  const { data, setData, refreshing, refresh, reload, error } = useData(() => getPlaces(supabase, me?.id ?? null));
   const keep = <P extends { under_100: boolean; on_campus: boolean }>(xs: P[]) =>
     xs.filter((x) => (f !== 'cheap' || x.under_100) && (f !== 'campus' || x.on_campus));
   const show = (s: string) => f === 'all' || f === 'cheap' || f === s || (f === 'campus' && (s === 'canteen' || s === 'chill'));
@@ -149,6 +149,7 @@ export default function Kahan() {
           <Pill key={key} label={l} tone={t ?? 'surface'} active={f === key} onPress={() => setF(key)} />
         ))}
       </PillRow>
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

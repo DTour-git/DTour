@@ -8,7 +8,7 @@ import { useData } from '@/lib/useData';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
 import { UploadSheet } from '@/components/Upload';
-import { AppBar, IconBtn, Pill, PillRow, Screen, Tag, rowRule } from '@/components/ui';
+import { AppBar, IconBtn, Pill, PillRow, Screen, Tag, rowRule, LoadError } from '@/components/ui';
 
 export default function Library() {
   const router = useRouter();
@@ -17,7 +17,7 @@ export default function Library() {
   const branch = me?.branch_code ?? 'COE';
   const [sem, setSem] = useState(me?.semester ?? 1);
   const [uploading, setUploading] = useState(false);
-  const { data, refreshing, refresh, reload } = useData(() => getLibrary(supabase, branch, sem), [branch, sem]);
+  const { data, refreshing, refresh, reload, error } = useData(() => getLibrary(supabase, branch, sem), [branch, sem]);
   const b = data?.branches.find((x) => x.code === branch);
   const top = data?.top[0];
   return (
@@ -27,6 +27,7 @@ export default function Library() {
         subtitle={b?.full_name ?? branch}
         right={<IconBtn name="upload-simple" color={colors.accent} label="Upload" onPress={() => requireMe() && setUploading(true)} />}
       />
+      <LoadError error={error} onRetry={reload} />
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}

@@ -8,7 +8,7 @@ import { useRequireMe } from '@/lib/auth';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
 import { UploadSheet } from '@/components/Upload';
-import { AppBar, IconBtn, Pill, PillRow, Screen, Tag, rowRule } from '@/components/ui';
+import { AppBar, IconBtn, Pill, PillRow, Screen, Tag, rowRule, LoadError, NotFound } from '@/components/ui';
 
 const FILTERS = ['All', 'PYQs', 'Notes', 'Lab files', 'Threads'] as const;
 const ICON: Record<string, [string, string]> = {
@@ -24,11 +24,13 @@ export default function SubjectFiles() {
   const [f, setF] = useState<(typeof FILTERS)[number]>('All');
   const [uploading, setUploading] = useState(false);
   const requireMe = useRequireMe();
-  const { data, reload } = useData(() => getSubject(supabase, code), [code]);
+  const { data, reload, error, loaded } = useData(() => getSubject(supabase, code), [code]);
   if (!data)
     return (
       <Screen>
         <AppBar />
+        <LoadError error={error} onRetry={reload} />
+        {loaded && !error && <NotFound>There’s no subject with this code in the Library.</NotFound>}
       </Screen>
     );
   const s = data.subject;
@@ -116,6 +118,7 @@ export default function SubjectFiles() {
         subtitle={`${s.branch_code} › Sem ${s.semester}`}
         right={<IconBtn name="bookmark-simple" label="Save" disabled />}
       />
+      <LoadError error={error} onRetry={reload} />
       <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
         <View style={{ paddingHorizontal: 20 }}>
           <T size={28} w={600} lh={1.1} style={{ marginTop: 6 }}>
