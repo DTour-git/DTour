@@ -332,6 +332,21 @@ export async function getTimeline(sb: DB): Promise<TimelineItem[]> {
   });
 }
 
+/** The newest campus news story, for the app's Today tab. */
+export async function getLeadStory(sb: DB) {
+  return must(
+    await sb
+      .from('threads')
+      .select(
+        'id,title,created_at,reply_count,image_label,image_path,author:profiles!threads_author_id_fkey(handle),society:societies(verified)',
+      )
+      .eq('kind', 'news')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
+}
+
 export async function getToday(sb: DB, tab: FeedTab = 'hot', branch: string | null = null) {
   const [lead, timeline, feed, guide, desks, teams, openTeams, picks, posts, boardCount, societyCount] = await Promise.all([
     sb.from('threads').select(THREAD_SELECT).eq('kind', 'news').order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -1048,6 +1063,45 @@ export async function updateSocietyMember(
 export async function removeSocietyMember(sb: DB, societyId: string, userId: string) {
   const rows = must(await sb.from('society_members').delete().eq('society_id', societyId).eq('user_id', userId).select('user_id'));
   if (!rows.length) throw new Error('Only the society’s leads can remove members.');
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One of the student's drafts, for /new?draft=…; null for an unknown, someone else's or malformed id. */
+export async function getDraft(sb: DB, userId: string, id: string) {
+  if (!UUID.test(id)) return null;
+  return must(await sb.from('drafts').select('*').eq('id', id).eq('user_id', userId).maybeSingle());
+}
+
+/**
+ * Drops a draft once it has been published. Best effort on purpose: the post is already live, so a
+ * failed cleanup must not turn into an error (the draft just stays in the list).
+ */
+export async function deleteDraft(sb: DB, userId: string, id: string) {
+  await sb.from('drafts').delete().eq('id', id).eq('user_id', userId);
+}
+
+/** Every subject, for the composer's "attach to subject" picker. */
+export async function getSubjectOptions(sb: DB) {
+  return must(await sb.from('subjects').select('code,name,branch_code,semester').order('code'));
+}
+
+/** "2.4 MB" for a file size in bytes, as shown on a thread's attachment. */
+export const fileSizeLabel = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
+
+/** Points a just-published thread at the Library copy of its attached file. */
+export async function setThreadAttachment(
+  sb: DB,
+  threadId: number,
+  a: { name: string; bytes: number; subject: string; libraryItemId: number },
+) {
+  const attachment: Attachment = { name: a.name, size: fileSizeLabel(a.bytes), subject: a.subject, library_item_id: a.libraryItemId };
+  must(
+    await sb
+      .from('threads')
+      .update({ attachment: attachment as never })
+      .eq('id', threadId),
+  );
 }
 
 export async function saveDraft(

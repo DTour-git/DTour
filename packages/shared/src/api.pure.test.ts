@@ -1,6 +1,10 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  deleteDraft,
+  fileSizeLabel,
+  getDraft,
+  setThreadAttachment,
   acceptedByName,
   DELETED_PERSON,
   IMAGE_MIME_TYPES,
@@ -231,5 +235,51 @@ describe('acceptedByName', () => {
   it('falls back to the author, and to "[deleted user]" with no @ when they are gone', () => {
     expect(acceptedByName({ society: null, author: { handle: 'asha' } })).toBe('@asha');
     expect(acceptedByName({ society: null, author: null })).toBe('[deleted user]');
+  });
+});
+
+describe('composer helpers', () => {
+  /** A query builder that records each call and resolves to `result`. */
+  function fakeDb(result: { data: unknown; error: unknown }) {
+    const calls: [string, ...unknown[]][] = [];
+    const q: Record<string, unknown> = {};
+    for (const m of ['select', 'update', 'delete', 'eq', 'maybeSingle']) q[m] = (...a: unknown[]) => (calls.push([m, ...a]), q);
+    q.then = (ok: (v: unknown) => unknown) => Promise.resolve(result).then(ok);
+    const from = vi.fn((t: string) => (calls.push(['from', t]), q));
+    return { sb: { from } as never, from, calls };
+  }
+
+  it('getDraft never queries for a malformed id', async () => {
+    const { sb, from } = fakeDb({ data: null, error: null });
+    expect(await getDraft(sb, 'u1', 'not-a-uuid')).toBeNull();
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('getDraft scopes the lookup to the student', async () => {
+    const { sb, calls } = fakeDb({ data: { id: 'd' }, error: null });
+    await getDraft(sb, 'u1', '0b6c5b1e-2f43-4c6e-9d0a-3c2b1a0f9e8d');
+    expect(calls).toContainEqual(['eq', 'user_id', 'u1']);
+  });
+
+  it('deleteDraft does not throw when the delete fails: the post is already published', async () => {
+    const { sb } = fakeDb({ data: null, error: { message: 'boom' } });
+    await expect(deleteDraft(sb, 'u1', 'd1')).resolves.toBeUndefined();
+  });
+
+  it('setThreadAttachment writes the same attachment JSON as before', async () => {
+    const { sb, calls } = fakeDb({ data: null, error: null });
+    await setThreadAttachment(sb, 7, { name: 'unit4.pdf', bytes: 2_516_582, subject: 'CO201', libraryItemId: 42 });
+    expect(calls).toContainEqual(['update', { attachment: { name: 'unit4.pdf', size: '2.4 MB', subject: 'CO201', library_item_id: 42 } }]);
+    expect(calls).toContainEqual(['eq', 'id', 7]);
+  });
+
+  it('setThreadAttachment throws when the update fails', async () => {
+    const { sb } = fakeDb({ data: null, error: { message: 'permission denied' } });
+    await expect(setThreadAttachment(sb, 7, { name: 'a', bytes: 1, subject: 'X', libraryItemId: 1 })).rejects.toThrow('permission denied');
+  });
+
+  it('fileSizeLabel rounds to one decimal in MB', () => {
+    expect(fileSizeLabel(1048576)).toBe('1.0 MB');
+    expect(fileSizeLabel(0)).toBe('0.0 MB');
   });
 });
