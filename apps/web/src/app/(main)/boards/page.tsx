@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { after } from 'next/server';
 import { agoLong, atHandle, compact, flair, getBoardsIndex, getConfig, markBoardsSeen, n, type Tone } from '@dtour/shared';
 import { currentSession, currentUser } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
@@ -15,7 +16,10 @@ export const metadata = {
 export default async function BoardsPage() {
   const { sb } = await currentSession();
   const [{ me }, d, config] = await Promise.all([currentUser(), getBoardsIndex(sb), getConfig(sb)]);
-  if (me) await markBoardsSeen(sb, me.userId);
+  // Record the visit only after the index above has read the old boards_seen_at for its "new" counts.
+  // The write starts now, while the request's cookies are readable; after() keeps it alive past the
+  // response instead of holding the page for another round trip.
+  if (me) after(markBoardsSeen(sb, me.userId));
   const big = d.categories.slice(0, 2);
   const small = d.categories.slice(2);
   const boardsIn = (id: number) => d.boards.filter((b) => b.category_id === id).sort((a, b) => a.sort - b.sort);
