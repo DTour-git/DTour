@@ -158,9 +158,24 @@ export async function getSessionUser(sb: DB): Promise<SessionUser | null> {
 export async function getMe(sb: DB, session?: SessionUser | null): Promise<Me | null> {
   const s = session === undefined ? await getSessionUser(sb) : session;
   if (!s) return null;
-  const profile = must(await sb.from('profiles').select('*').eq('id', s.userId).maybeSingle());
+  const profile = await getProfileById(sb, s.userId);
   if (!profile) return null;
   return { ...s, profile };
+}
+
+/** A profile row by user id; null when there is none (the account was deleted, or the dev database reset). */
+export async function getProfileById(sb: DB, userId: string): Promise<ProfileRow | null> {
+  return must(await sb.from('profiles').select('*').eq('id', userId).maybeSingle());
+}
+
+/** Registers this phone's Expo push token for the signed-in student, taking it over from whoever had it before (#44). */
+export async function registerPushToken(sb: DB, token: string, platform: string) {
+  must(await sb.rpc('register_push_token', { p_token: token, p_platform: platform }));
+}
+
+/** Removes a phone's push registration. Call while still signed in: RLS needs the session to delete the row. */
+export async function removePushToken(sb: DB, token: string) {
+  must(await sb.from('device_push_tokens').delete().eq('token', token));
 }
 
 export async function getConfig(sb: DB): Promise<ConfigRow | null> {
