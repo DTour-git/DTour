@@ -9,6 +9,7 @@ import {
   editLoungeMessage,
   getLoungeMessage,
   getLoungeMessages,
+  mergeLatestLounge,
   isRateLimited,
   promoteLoungeMessage,
   sendLoungeMessage,
@@ -68,12 +69,20 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
   useEffect(() => {
     const sb = supabaseBrowser();
     let alive = true;
-    getLoungeMessages(sb, room).then((m) => {
-      if (alive) {
-        setMsgs(m);
-        setHasOlder(m.length >= 60);
-      }
-    });
+    // Load the room, and again whenever the live connection (re)joins: messages sent, edited or deleted
+    // while it was down, or before it first joined, would otherwise never show up.
+    let loaded = false;
+    const sync = () =>
+      getLoungeMessages(sb, room)
+        .then((latest) => {
+          if (!alive) return;
+          const first = !loaded;
+          loaded = true;
+          setMsgs((cur) => (first ? latest : mergeLatestLounge(cur, latest)));
+          setHasOlder((h) => (first ? false : h) || latest.length >= 60);
+        })
+        .catch(() => {});
+    void sync();
     const ch = sb
       .channel(`lounge:${room}`)
       .on(
@@ -105,7 +114,9 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
           setMsgs((cur) => cur.filter((m) => m.id !== id));
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') void sync();
+      });
     return () => {
       alive = false;
       sb.removeChannel(ch);
