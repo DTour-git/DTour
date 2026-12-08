@@ -116,3 +116,48 @@ test('the composer explains unsupported image types', async ({ page }) => {
     await expect(message).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 10_000 });
 });
+
+test.describe('photos are shrunk before upload', () => {
+  // Inserts a file through the composer's image button and returns the URL it put in the body.
+  const insert = async (page: import('@playwright/test').Page, name: string, mimeType: string, buffer: Buffer) => {
+    const body = page.getByPlaceholder(/Add context/);
+    await body.fill('');
+    await page.locator(`input[type=file][accept*="image/png"]`).setInputFiles({ name, mimeType, buffer });
+    await expect(body).toHaveValue(/!\[[^\]]*\]\(http[^)]+\)/, { timeout: 20_000 });
+    const url = /\((http[^)]+)\)/.exec(await body.inputValue())![1];
+    paths.media.push(url.split('/object/public/media/')[1]);
+    return url;
+  };
+
+  test('a large photo goes up at 1600 px, a small one unchanged', async ({ page }) => {
+    await signIn(page, 'e2e.student', '/new');
+    // A noisy 3000×2000 JPEG, the kind a phone camera makes: big in pixels and in bytes.
+    const big = Buffer.from(
+      await page.evaluate(() => {
+        const c = document.createElement('canvas');
+        c.width = 3000;
+        c.height = 2000;
+        const ctx = c.getContext('2d')!;
+        const img = ctx.createImageData(3000, 2000);
+        for (let i = 0; i < img.data.length; i++) img.data[i] = i % 4 === 3 ? 255 : (Math.random() * 256) | 0;
+        ctx.putImageData(img, 0, 0);
+        return c.toDataURL('image/jpeg', 0.95).split(',')[1];
+      }),
+      'base64',
+    );
+    const bigUrl = await insert(page, `${marker}-big.jpeg`, 'image/jpeg', big);
+    expect(bigUrl).toMatch(/\.jpg$/);
+    const size = await page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }, bigUrl);
+    expect(size).toEqual([1600, 1067]);
+    const uploaded = (await (await fetch(bigUrl)).arrayBuffer()).byteLength;
+    expect(uploaded).toBeLessThan(big.length / 2);
+
+    const smallUrl = await insert(page, `${marker}-small.png`, 'image/png', png);
+    expect(Buffer.from(await (await fetch(smallUrl)).arrayBuffer()).equals(png)).toBe(true);
+  });
+});

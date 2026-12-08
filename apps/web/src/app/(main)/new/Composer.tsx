@@ -13,7 +13,6 @@ import {
   flair,
   saveDraft,
   similarThreads,
-  uploadImage,
   uploadLibraryItem,
   deleteDraft,
   setThreadAttachment,
@@ -24,6 +23,7 @@ import {
   type Tone,
 } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { uploadPhoto } from '@/lib/upload-photo';
 import { Icon } from '@/components/Icon';
 import { Avatar, Tag } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
@@ -196,7 +196,7 @@ export function Composer({
         if (draftId) await deleteDraft(sb, me.id, draftId);
       };
       if (type === 'article') {
-        const coverPath = cover ? await uploadImage(sb, me.id, cover, cover.name, cover.type) : null;
+        const coverPath = cover ? await uploadPhoto(sb, me.id, cover) : null;
         const slug = await createWikiArticle(sb, { userId: me.id, title, body: text, boardId: boardId || null, coverPath });
         await discardDraft();
         toast(me.role === 'member' ? 'Sent to the moderators — your guide goes live once approved.' : 'Published.');
@@ -221,7 +221,7 @@ export function Composer({
       if (type === 'event') {
         if (!asSociety) throw new Error('Only verified society accounts can post to the Society board.');
         if (ev.starts && Number.isNaN(Date.parse(ev.starts))) throw new Error('Enter a valid start date and time.');
-        const posterPath = poster ? await uploadImage(sb, me.id, poster, poster.name, poster.type) : null;
+        const posterPath = poster ? await uploadPhoto(sb, me.id, poster) : null;
         await createSocietyPost(sb, {
           userId: me.id,
           societyId: asSociety.id,
@@ -629,13 +629,9 @@ export function Composer({
               const f = e.target.files?.[0];
               e.target.value = '';
               if (!f) return;
-              if (f.size > 10 * 1048576) {
-                toast('Images can be up to 10 MB.');
-                return;
-              }
               toast('Uploading image…');
               try {
-                const url = await uploadImage(supabaseBrowser(), me.id, f, f.name, f.type);
+                const url = await uploadPhoto(supabaseBrowser(), me.id, f);
                 setText((t) => `${t}${t && !t.endsWith('\n') ? '\n\n' : ''}![${f.name.replace(/\.[^.]+$/, '')}](${url})\n`);
               } catch (err) {
                 toast((err as Error).message);
