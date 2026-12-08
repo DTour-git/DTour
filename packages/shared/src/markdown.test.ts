@@ -60,6 +60,28 @@ describe('parse', () => {
     ]);
   });
 
+  it('shows only images imageSrc allows, and the rest as links', () => {
+    const own = 'https://x.supabase.co/storage/v1/object/public/media/u/a.jpg';
+    const imageSrc = (src: string) => (src === own ? src : null);
+    expect(parse(`![photo](${own})`, { imageSrc })).toEqual([{ t: 'img', alt: 'photo', src: own }]);
+    expect(parse('![Timetable](https://tracker.example/p.png?u=1)', { imageSrc })).toEqual([
+      { t: 'p', inl: [{ t: 'link', v: 'Image: Timetable', href: 'https://tracker.example/p.png?u=1' }] },
+    ]);
+    expect(parse('![ ](https://tracker.example/p.png)', { imageSrc })).toEqual([
+      { t: 'p', inl: [{ t: 'link', v: 'Image', href: 'https://tracker.example/p.png' }] },
+    ]);
+  });
+
+  it('uses the address imageSrc returns', () => {
+    expect(parse('![a](https://x.example/1.png)', { imageSrc: () => 'https://y.example/2.png' })).toEqual([
+      { t: 'img', alt: 'a', src: 'https://y.example/2.png' },
+    ]);
+  });
+
+  it('still drops every image when images are disabled, whatever imageSrc says', () => {
+    expect(parse('![a](https://x.example/1.png)', { allowImages: false, imageSrc: () => null })).toEqual([]);
+  });
+
   it('keeps code fences verbatim', () => {
     expect(parse('```\nconst a = 1;\n```')).toEqual([{ t: 'code', v: 'const a = 1;' }]);
   });
