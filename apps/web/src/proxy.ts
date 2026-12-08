@@ -1,21 +1,35 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { sessionCookieOptions } from '@/lib/session-cookies';
+import { contentSecurityPolicy, newNonce } from '@/lib/csp';
 
 // Reading is public; only these need an account (writes are also guarded in the UI and by RLS).
 const MEMBERS_ONLY = ['/new', '/onboarding', '/mod'];
 
-// Refreshes the Supabase session cookie on every request and sends visitors
-// to /login only for member pages.
+// Refreshes the Supabase session cookie on every request, sends visitors to /login only for member
+// pages, and sets the Content Security Policy with a fresh nonce (src/lib/csp.ts).
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const csp = contentSecurityPolicy({
+    nonce: newNonce(),
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    dev: process.env.NODE_ENV === 'development',
+  });
+  // Next.js reads the nonce for its own scripts from the request's CSP header. Built on each call, so
+  // it carries any session cookie the Auth client has just refreshed onto `request`.
+  const next = () => {
+    const headers = new Headers(request.headers);
+    headers.set('Content-Security-Policy', csp);
+    return NextResponse.next({ request: { headers } });
+  };
+  let response = next();
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     cookieOptions: sessionCookieOptions,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
         list.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = next();
         list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },
@@ -34,6 +48,7 @@ export async function proxy(request: NextRequest) {
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
   }
+  response.headers.set('Content-Security-Policy', csp);
   return response;
 }
 
