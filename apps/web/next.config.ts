@@ -8,6 +8,8 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 //   commit to https. Browsers ignore this header on plain http responses.
 // - The rest stop other sites framing DTour (clickjacking), MIME sniffing, and
 //   full URLs leaking in the Referer header to other sites.
+// - The full Content Security Policy needs a nonce per page, so proxy.ts sets it
+//   (src/lib/csp.ts). This `frame-ancestors` one also covers what the proxy skips.
 const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },

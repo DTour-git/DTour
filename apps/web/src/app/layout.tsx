@@ -11,6 +11,11 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
+// Every page renders per request (it's per-user anyway), so each gets the nonce its Content Security
+// Policy allows. A page prerendered at build time, like /login or the 404 page would otherwise be,
+// would carry scripts without one, and the browser would refuse them.
+export const dynamic = 'force-dynamic';
+
 export const viewport: Viewport = { themeColor: '#f3f2f2', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
