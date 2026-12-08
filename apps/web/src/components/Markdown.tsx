@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { inline, inlineLines, linkTarget, parse, type Inline } from '@dtour/shared';
+import { inline, inlineLines, linkTarget, mediaImageUrl, parse, type Inline } from '@dtour/shared';
 import { Formula } from './Formula';
 
 function Inl({ parts }: { parts: Inline[] }) {
@@ -54,6 +54,9 @@ export function MentionText({ text }: { text: string }) {
   );
 }
 
+// Only DTour's own uploads load; any other image is shown as a link (issue #43, and the CSP's img-src).
+const imageSrc = (src: string) => mediaImageUrl(src, process.env.NEXT_PUBLIC_SUPABASE_URL);
+
 /** Renders DTour markdown. `senior` quotes get the "From a senior" box. */
 export function Markdown({
   source,
@@ -66,7 +69,7 @@ export function Markdown({
   lineHeight?: number;
   allowImages?: boolean;
 }) {
-  const blocks = parse(source, { allowImages });
+  const blocks = parse(source, { allowImages, imageSrc });
   return (
     <div className="markdown" style={{ fontSize: size, lineHeight }}>
       {blocks.map((b, i) => {
@@ -118,7 +121,7 @@ export function Markdown({
             return <Formula key={i} source={b.v} display />;
           case 'img':
             return (
-              // Plain <img>: guide images can be any https URL with unknown size, which next/image can't optimise or size.
+              // Plain <img>: uploads have no known size, and the local stack serves them from 127.0.0.1, which next/image refuses.
               // eslint-disable-next-line @next/next/no-img-element
               <img key={i} src={b.src} alt={b.alt} loading="lazy" style={{ maxWidth: '100%', borderRadius: 2, margin: '6px 0 16px' }} />
             );

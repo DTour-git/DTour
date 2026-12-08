@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { sessionCookieOptions } from '@/lib/session-cookies';
-import { contentSecurityPolicy, newNonce } from '@/lib/csp';
+import { contentSecurityPolicy, newNonce, reportingEndpoints } from '@/lib/csp';
 
 // Reading is public; only these need an account (writes are also guarded in the UI and by RLS).
 const MEMBERS_ONLY = ['/new', '/onboarding', '/mod'];
@@ -9,12 +9,17 @@ const MEMBERS_ONLY = ['/new', '/onboarding', '/mod'];
 // Refreshes the Supabase session cookie on every request, sends visitors to /login only for member
 // pages, and sets the Content Security Policy with a fresh nonce (src/lib/csp.ts).
 export async function proxy(request: NextRequest) {
+  // Same environment name as src/lib/monitoring.ts, so violation reports sit with the errors.
+  const sentryEnvironment =
+    process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || (process.env.NODE_ENV === 'production' ? 'production' : 'development');
   const csp = contentSecurityPolicy({
     nonce: newNonce(),
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
     sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    sentryEnvironment,
     dev: process.env.NODE_ENV === 'development',
   });
+  const endpoints = reportingEndpoints(process.env.NEXT_PUBLIC_SENTRY_DSN, sentryEnvironment);
   // Next.js reads the nonce for its own scripts from the request's CSP header. Built on each call, so
   // it carries any session cookie the Auth client has just refreshed onto `request`.
   const next = () => {
@@ -49,6 +54,7 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
   response.headers.set('Content-Security-Policy', csp);
+  if (endpoints) response.headers.set('Reporting-Endpoints', endpoints);
   return response;
 }
 

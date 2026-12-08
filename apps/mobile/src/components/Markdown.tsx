@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { colors, inline, inlineLines, parse, type Inline } from '@dtour/shared';
+import { colors, inline, inlineLines, mediaImageUrl, parse, type Inline } from '@dtour/shared';
 import { DEFAULT_IMAGE_ASPECT, imageAspect } from '@/lib/image-aspect';
 import { openUserLink, resolveLink } from '@/lib/links';
 import { T, Kicker } from './T';
 import { Formula } from './Formula';
+
+// Only DTour's own uploads load; any other image is shown as a link (issue #43).
+const imageSrc = (src: string) => mediaImageUrl(src, process.env.EXPO_PUBLIC_SUPABASE_URL);
 
 // A post image at its own shape, like the website (4:3 until it has loaded), shown whole, never cropped.
 function PostImage({ src, alt }: { src: string; alt: string }) {
@@ -107,7 +110,7 @@ export function Markdown({
   color?: string;
   onHeadingLayout?: (id: string, y: number) => void;
 }) {
-  const blocks = parse(source);
+  const blocks = parse(source, { imageSrc });
   return (
     <View>
       {blocks.map((b, i) => {
