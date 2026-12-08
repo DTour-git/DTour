@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers';
+import { adminInsert, adminSelect, cleanup, devAdmin, signIn } from './helpers';
 
 // #42: security headers on every response, and session cookies that never go over plain http.
 
@@ -96,5 +96,37 @@ test.describe('content security policy', () => {
     });
     expect(ran).toBe(false);
     expect(violations.some((v) => v.startsWith('script-src'))).toBe(true);
+  });
+});
+
+// #43: a post can only show DTour's own uploads. Any other image address would make every reader's
+// browser report to that server, so it is shown as a link instead (and the CSP would refuse it anyway).
+test.describe('images in posts', () => {
+  const marker = `e2e post images ${Date.now()}`;
+  test.afterAll(() => cleanup('threads', `title=eq.${encodeURIComponent(marker)}`));
+
+  test('only DTour uploads load; other images become links', async ({ page }) => {
+    const own = `${devAdmin.url}/storage/v1/object/public/media/00000000-0000-4000-8000-00000000e2e1/e2e-own.png`;
+    const tracker = 'https://tracker.example/pixel.png?reader=1';
+    const tracked: string[] = [];
+    await page.route('https://tracker.example/**', (route) => {
+      tracked.push(route.request().url());
+      return route.abort();
+    });
+    await page.route(own, (route) => route.fulfill({ contentType: 'image/png', body: Buffer.alloc(0) }));
+    const [board] = await adminSelect<{ id: string }>('boards', 'slug=eq.campus-buzz&select=id');
+    await adminInsert('threads', {
+      board_id: board.id,
+      author_id: '00000000-0000-4000-8000-00000000e2e1',
+      title: marker,
+      body: `Before.\n\n![Seating plan](${tracker})\n\n![Our poster](${own})`,
+    });
+    const [thread] = await adminSelect<{ id: number }>('threads', `title=eq.${encodeURIComponent(marker)}&select=id`);
+    await page.goto(`/t/${thread.id}`);
+    const link = page.getByRole('link', { name: 'Image: Seating plan' });
+    await expect(link).toHaveAttribute('href', tracker);
+    await expect(page.locator(`img[src="${own}"]`)).toHaveAttribute('alt', 'Our poster');
+    await expect(page.locator('img[src*="tracker.example"]')).toHaveCount(0);
+    expect(tracked).toEqual([]);
   });
 });

@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { colors, inline, inlineLines, parse, type Inline } from '@dtour/shared';
+import { colors, inline, inlineLines, mediaImageUrl, parse, type Inline } from '@dtour/shared';
 import { openUserLink, resolveLink } from '@/lib/links';
 import { T, Kicker } from './T';
 import { Formula } from './Formula';
+
+// Only DTour's own uploads load; any other image is shown as a link (issue #43).
+const imageSrc = (src: string) => mediaImageUrl(src, process.env.EXPO_PUBLIC_SUPABASE_URL);
 
 function Inl({
   parts,
@@ -92,7 +95,7 @@ export function Markdown({
   color?: string;
   onHeadingLayout?: (id: string, y: number) => void;
 }) {
-  const blocks = parse(source);
+  const blocks = parse(source, { imageSrc });
   return (
     <View>
       {blocks.map((b, i) => {

@@ -85,7 +85,17 @@ export function slugify(s: string): string {
     .replace(/^-|-$/g, '');
 }
 
-export function parse(md: string, { allowImages = true }: { allowImages?: boolean } = {}): Block[] {
+export type ParseOptions = {
+  /** False drops images altogether (the moderation queue). */
+  allowImages?: boolean;
+  /**
+   * Decides which image addresses may load: return the URL to show, or null to show the image as a
+   * plain link instead. Both apps pass mediaImageUrl, so only DTour's own uploads load (issue #43).
+   */
+  imageSrc?: (src: string) => string | null;
+};
+
+export function parse(md: string, { allowImages = true, imageSrc }: ParseOptions = {}): Block[] {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const blocks: Block[] = [];
   let para: string[] = [];
@@ -134,7 +144,10 @@ export function parse(md: string, { allowImages = true }: { allowImages?: boolea
     const img = /^!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)$/.exec(trimmed);
     if (img) {
       flush();
-      if (allowImages) blocks.push({ t: 'img', alt: img[1], src: img[2] });
+      if (!allowImages) continue;
+      const src = imageSrc ? imageSrc(img[2]) : img[2];
+      if (src) blocks.push({ t: 'img', alt: img[1], src });
+      else blocks.push({ t: 'p', inl: inline(`[${img[1].trim() ? `Image: ${img[1].trim()}` : 'Image'}](${img[2]})`) });
       continue;
     }
     const h = /^(#{2,4})\s+(.*)$/.exec(trimmed);
