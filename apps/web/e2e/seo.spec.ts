@@ -127,3 +127,30 @@ test('a thread page links a share image that renders, and an unknown thread gets
     expect((await res.body()).length, url).toBeGreaterThan(1000);
   }
 });
+
+test('a guide without a cover shares a card with its title; one with a cover shares the cover', async ({ page, request }) => {
+  const slug = `e2e-seo-card-${stamp}`;
+  const covered = `e2e-seo-cover-${stamp}`;
+  const cover = `${process.env.DEV_SUPABASE_URL}/storage/v1/object/public/media/00000000-0000-4000-8000-00000000e2e1/cover.jpg`;
+  await adminInsert('wiki_articles', [
+    { slug, title: 'E2E SEO share card', status: 'published', is_demo: false, cover_path: null },
+    { slug: covered, title: 'E2E SEO covered', status: 'published', is_demo: false, cover_path: cover },
+  ]);
+
+  await page.goto(`/wiki/${slug}`);
+  const og = (await page.locator('meta[property="og:image"]').first().getAttribute('content'))!;
+  expect(og).toMatch(new RegExp(`/wiki/${slug}/share-image$`));
+  expect(await page.locator('meta[property="og:image:alt"]').first().getAttribute('content')).toBe('E2E SEO share card');
+  const res = await request.get(new URL(og).pathname);
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toContain('image/png');
+  expect(res.headers()['cache-control']).toContain('max-age=3600');
+
+  await page.goto(`/wiki/${covered}`);
+  expect(await page.locator('meta[property="og:image"]').first().getAttribute('content')).toBe(cover);
+
+  // An unknown guide still gets an image (the site card), never an error.
+  const missing = await request.get('/wiki/no-such-guide-e2e/share-image');
+  expect(missing.status()).toBe(200);
+  expect(missing.headers()['content-type']).toContain('image/png');
+});

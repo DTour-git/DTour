@@ -17,12 +17,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const d = await articlePage(slug);
   if (!d) return NOT_FOUND;
   const data = d.article;
-  // Setting openGraph replaces the site default (image included), so a page without a cover sets none.
+  // The guide's cover when it has one, otherwise a Broadsheet card with its title (share-image/route.tsx).
+  // Not an opengraph-image file: that would take priority over the cover.
   const cover = mediaImageUrl(data.cover_path, process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const image = cover
+    ? { url: cover, alt: data.title }
+    : { url: `/wiki/${encodeURIComponent(slug)}/share-image`, width: 1200, height: 630, alt: data.title };
   return {
     title: `${data.title} · The Wiki`,
     description: data.dek || preview(data.body),
-    ...(cover && { openGraph: { ...OPEN_GRAPH, images: [{ url: cover, alt: data.title }] } }),
+    openGraph: { ...OPEN_GRAPH, images: [image] },
     ...((data.is_demo || data.status !== 'published') && NOINDEX),
   };
 }

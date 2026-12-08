@@ -550,6 +550,11 @@ export async function threadShareCard(sb: DB, threadId: number): Promise<{ title
   return row && { title: row.title, boardName: row.board?.name ?? null };
 }
 
+/** What a wiki guide's share image shows: its title. Null when there's no such guide (or RLS hides a pending one). */
+export async function articleShareCard(sb: DB, slug: string): Promise<{ title: string } | null> {
+  return must(await sb.from('wiki_articles').select('title').eq('slug', slug).maybeSingle());
+}
+
 /**
  * Everything public the sitemap lists. Pending and demo content stay out (removed threads are
  * deleted rows). Supabase returns at most 1000 rows per request, so threads are read in pages.
