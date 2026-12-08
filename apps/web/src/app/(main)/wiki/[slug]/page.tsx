@@ -4,6 +4,7 @@ import { agoLong, atHandle, flair, headings, mediaImageUrl, parse } from '@dtour
 import { currentUser } from '@/lib/supabase-server';
 import { articlePage } from '@/lib/page-data';
 import { NOINDEX, NOT_FOUND, OPEN_GRAPH, preview } from '@/lib/seo';
+import { articleJsonLd, jsonLdScript } from '@/lib/structured-data';
 import { Icon } from '@/components/Icon';
 import { Avatar, H6 } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
@@ -45,8 +46,15 @@ export default async function ArticlePage({
   const checked = a.checked_at ? new Date(a.checked_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : null;
   const label = { read: 'Read', edit: 'Edit', history: 'History', talk: `Talk · ${a.talk_count}` };
 
+  // For search engines, on the guide itself (not its edit, history or talk tabs), once it's published.
+  const jsonLd =
+    tab === 'read' && a.status === 'published'
+      ? articleJsonLd({ ...a, cover: mediaImageUrl(a.cover_path, process.env.NEXT_PUBLIC_SUPABASE_URL) ?? null })
+      : null;
+
   return (
     <div className="grid-article px" style={{ paddingTop: 28 }}>
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />}
       <aside className="article-toc" style={{ paddingTop: 110 }}>
         {toc.length > 0 && (
           <>

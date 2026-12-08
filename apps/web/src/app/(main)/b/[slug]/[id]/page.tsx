@@ -10,6 +10,7 @@ import { Markdown } from '@/components/Markdown';
 import { OnlineCount, PresenceBoard } from '@/components/shell/Shell';
 import { ThreadManage } from '@/components/Manage';
 import { parseId } from '@/lib/routes';
+import { jsonLdScript, threadJsonLd } from '@/lib/structured-data';
 import { DownloadLink, JoinBoard, PollBox, ReplyComposer, ReplyItem, VoteRail } from '@/components/thread/ThreadActions';
 
 const SORTS = [
@@ -46,8 +47,16 @@ export default async function ThreadPage({
   const [root, ...rest] = d.path;
   const leaf = d.path[d.path.length - 1];
 
+  // For search engines: best answers first, whatever order the reader picked.
+  const jsonLd = threadJsonLd({
+    thread: t,
+    boardSlug: t.board.slug,
+    replies: sort === 'best' ? replies : sortReplies(d.replies, 'best', t.accepted_reply_id),
+  });
+
   return (
     <div className="grid-side px" style={{ paddingTop: 28 }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
       <PresenceBoard slug={slug} />
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 13, color: 'var(--color-neutral-700)' }}>
