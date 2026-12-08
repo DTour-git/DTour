@@ -107,6 +107,12 @@ main:focus-visible {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* The small-caps label look of an h6 on a heading at the level the outline needs (broadsheet.css styles h6 by tag). */
+.h6 {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 .btn-icon:hover {
   background: color-mix(in srgb, var(--color-text) 7%, transparent);
 }

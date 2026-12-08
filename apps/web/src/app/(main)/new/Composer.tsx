@@ -1032,7 +1032,9 @@ export function Composer({
 
       <aside style={{ display: 'flex', flexDirection: 'column', gap: 36, paddingTop: 120 }}>
         <div>
-          <h6 style={{ margin: '0 0 12px', color: 'var(--color-neutral-700)' }}>Already asked?</h6>
+          <h2 className="h6" style={{ margin: '0 0 12px', color: 'var(--color-neutral-700)' }}>
+            Already asked?
+          </h2>
           {similar.length ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {similar.map((s) => (
@@ -1050,7 +1052,9 @@ export function Composer({
         </div>
         {board && board.rules.length > 0 && type !== 'team' && type !== 'event' && (
           <div>
-            <h6 style={{ margin: '0 0 12px', color: 'var(--color-neutral-700)' }}>Board rules · {board.path[board.path.length - 1]}</h6>
+            <h2 className="h6" style={{ margin: '0 0 12px', color: 'var(--color-neutral-700)' }}>
+              Board rules · {board.path[board.path.length - 1]}
+            </h2>
             <div
               style={{
                 display: 'flex',
@@ -1070,7 +1074,9 @@ export function Composer({
           </div>
         )}
         <div>
-          <h6 style={{ margin: '0 0 12px', color: 'var(--color-neutral-700)' }}>Good posts get</h6>
+          <h2 className="h6" style={{ margin: '0 0 12px', color: 'var(--color-neutral-700)' }}>
+            Good posts get
+          </h2>
           <div style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--color-neutral-800)' }}>
             +10 karma per upvote, +25 when your reply is accepted.
           </div>
