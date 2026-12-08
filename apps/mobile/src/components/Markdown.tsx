@@ -3,12 +3,27 @@ import { Linking, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { colors, inline, inlineLines, mediaImageUrl, parse, type Inline } from '@dtour/shared';
+import { DEFAULT_IMAGE_ASPECT, imageAspect } from '@/lib/image-aspect';
 import { openUserLink, resolveLink } from '@/lib/links';
 import { T, Kicker } from './T';
 import { Formula } from './Formula';
 
 // Only DTour's own uploads load; any other image is shown as a link (issue #43).
 const imageSrc = (src: string) => mediaImageUrl(src, process.env.EXPO_PUBLIC_SUPABASE_URL);
+
+// A post image at its own shape, like the website (4:3 until it has loaded), shown whole, never cropped.
+function PostImage({ src, alt }: { src: string; alt: string }) {
+  const [aspect, setAspect] = useState(DEFAULT_IMAGE_ASPECT);
+  return (
+    <Image
+      source={{ uri: src }}
+      accessibilityLabel={alt}
+      contentFit="contain"
+      onLoad={(e) => setAspect(imageAspect(e.source.width, e.source.height))}
+      style={{ width: '100%', aspectRatio: aspect, borderRadius: 2, marginBottom: 14, backgroundColor: colors.surface }}
+    />
+  );
+}
 
 function Inl({
   parts,
@@ -148,15 +163,7 @@ export function Markdown({
           case 'math':
             return <Formula key={i} source={b.v} size={size} color={color} display />;
           case 'img':
-            return (
-              <Image
-                key={i}
-                source={{ uri: b.src }}
-                accessibilityLabel={b.alt}
-                contentFit="cover"
-                style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 2, marginBottom: 14, backgroundColor: colors.surface }}
-              />
-            );
+            return <PostImage key={i} src={b.src} alt={b.alt} />;
           case 'senior':
             return (
               <View
