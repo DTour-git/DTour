@@ -64,8 +64,15 @@ describe('hotness', () => {
     expect(hotness({ score: -3, reply_count: 0, created_at })).toBeLessThan(0);
   });
   it('counts a reply as half a vote', () => {
-    const created_at = new Date(Date.now() - 5 * 3600e3).toISOString();
-    expect(hotness({ score: 0, reply_count: 2, created_at })).toBeCloseTo(hotness({ score: 1, reply_count: 0, created_at }), 10);
+    // hotness() reads the clock on every call, so freeze it: on a slow runner the two calls below
+    // could otherwise land microseconds apart and differ in the 9th decimal.
+    vi.useFakeTimers({ now: new Date('2026-12-08T12:00:00Z') });
+    try {
+      const created_at = new Date(Date.now() - 5 * 3600e3).toISOString();
+      expect(hotness({ score: 0, reply_count: 2, created_at })).toBe(hotness({ score: 1, reply_count: 0, created_at }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
