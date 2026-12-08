@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { colors, getArticle, headings, n, parse, setWikiFeedback } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
+import { shareMessage } from '@/lib/share';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { countLabel } from '@/lib/a11y';
@@ -52,7 +53,13 @@ export default function Article() {
         right={
           <>
             <IconBtn name="clock-counter-clockwise" label="History" disabled />
-            <IconBtn name="share-network" label="Share" onPress={() => Share.share({ message: `${a.title} — DTour Wiki` })} />
+            <IconBtn
+              name="share-network"
+              label="Share"
+              onPress={() =>
+                Share.share({ message: shareMessage(a.title, `/wiki/${encodeURIComponent(a.slug)}`, undefined, 'DTour Wiki') })
+              }
+            />
           </>
         }
       />

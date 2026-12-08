@@ -24,6 +24,7 @@ import {
   type ReportTarget,
 } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
+import { shareMessage } from '@/lib/share';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { countLabel, voteLabel } from '@/lib/a11y';
@@ -323,7 +324,11 @@ export default function Thread() {
                 color={data.saved ? colors.accent : colors.text}
                 weight={data.saved ? 'fill' : 'duotone'}
               />
-              <IconBtn name="share-network" label="Share" onPress={() => Share.share({ message: `${t.title} — DTour` })} />
+              <IconBtn
+                name="share-network"
+                label="Share"
+                onPress={() => Share.share({ message: shareMessage(t.title, `/b/${encodeURIComponent(data.board.slug)}/${t.id}`) })}
+              />
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 18, marginBottom: 14 }}>
