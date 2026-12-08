@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentSecurityPolicy, newNonce } from './csp';
+import { contentSecurityPolicy, newNonce, reportingEndpoints, sentryReportUri } from './csp';
 
 const directives = (csp: string) => Object.fromEntries(csp.split('; ').map((d) => [d.split(' ')[0], d.split(' ').slice(1)]));
 
@@ -57,5 +57,35 @@ describe('newNonce', () => {
     const a = newNonce();
     expect(a).not.toBe(newNonce());
     expect(a).toMatch(/^[A-Za-z0-9+/=]{24,}$/);
+  });
+});
+
+describe('violation reports', () => {
+  const dsn = 'https://public@o123.ingest.us.sentry.io/456';
+  const uri = 'https://o123.ingest.us.sentry.io/api/456/security/?sentry_key=public&sentry_environment=production';
+
+  it("go to Sentry's security endpoint for the DSN, tagged with the environment", () => {
+    expect(sentryReportUri(dsn, 'production')).toBe(uri);
+    expect(sentryReportUri(dsn)).toBe('https://o123.ingest.us.sentry.io/api/456/security/?sentry_key=public');
+    expect(sentryReportUri('https://k@sentry.example.com/prefix/7/', ' dev ')).toBe(
+      'https://sentry.example.com/prefix/api/7/security/?sentry_key=k&sentry_environment=dev',
+    );
+  });
+
+  it('are off without a usable DSN', () => {
+    for (const bad of [undefined, '', 'not a url', 'https://o1.ingest.sentry.io/1', 'https://k@o1.ingest.sentry.io/', 'ftp://k@h/1']) {
+      expect(sentryReportUri(bad), String(bad)).toBeNull();
+      expect(reportingEndpoints(bad)).toBeNull();
+    }
+    const csp = directives(contentSecurityPolicy({ nonce: 'n', supabaseUrl: 'https://x.supabase.co' }));
+    expect(csp['report-uri']).toBeUndefined();
+    expect(csp['report-to']).toBeUndefined();
+  });
+
+  it('are named in the policy and the Reporting-Endpoints header', () => {
+    const csp = directives(contentSecurityPolicy({ nonce: 'n', sentryDsn: dsn, sentryEnvironment: 'production' }));
+    expect(csp['report-uri']).toEqual([uri]);
+    expect(csp['report-to']).toEqual(['csp-endpoint']);
+    expect(reportingEndpoints(dsn, 'production')).toBe(`csp-endpoint="${uri}"`);
   });
 });
