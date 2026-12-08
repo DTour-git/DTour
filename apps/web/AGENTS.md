@@ -19,3 +19,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 **Local stack:** `supabase start`, apply `supabase/dev/fixtures.sql`, and point the build and the script at the printed API URL. Local numbers have almost no network latency, so they show server work only.
 
 **Hosted dev:** use the dev project's URL and keys (from a maintainer) in `.env.dev`, and build with the same URL. Compare runs from the same machine and network. The pages use seed data (`coe-sem-3`, threads 1 and 9, `the-week-before-end-sems`, `segfault_sneha`), so run it after `npm run db:dev:reset`.
+
+## Search engines and link previews
+
+- **`robots.ts` and `sitemap.ts`** (in `src/app`). The sitemap comes from `getSitemapEntries()` and lists only public, non-demo content. Both use `NEXT_PUBLIC_SITE_URL` (`SITE_URL` in `src/lib/seo.ts`).
+- **Metadata.** Every page title follows "Specific · Section · DTour". Dynamic pages set a description with `preview()`. Demo content and pending guides get `NOINDEX`, and missing content gets `NOT_FOUND`.
+- **Share images** use the Broadsheet card from `src/lib/og.tsx` (`ogImage(title, kicker)`). It falls back to the site card and never fails.
+  - The site default and threads use `opengraph-image.tsx` files.
+  - Wiki guides use a route handler (`wiki/[slug]/share-image/route.tsx`) that `generateMetadata` points to only when the guide has no cover. A file-based image would take priority over the cover.
+  - Setting `openGraph` in a page replaces the site's whole object, so spread `OPEN_GRAPH` into it.
+- **Structured data (JSON-LD).** `src/lib/structured-data.ts` builds schema.org data from what a page already loaded:
+  - a question is a `QAPage` with its accepted answer;
+  - any other thread is a `DiscussionForumPosting`;
+  - a published guide's Read tab is an `Article`.
+
+  Render it with `<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(data) }} />`. Always go through `jsonLdScript()`, which escapes `<` so text in a post can't close the tag. `e2e/seo.spec.ts` covers all of this.
