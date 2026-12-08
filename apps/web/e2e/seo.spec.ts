@@ -154,3 +154,52 @@ test('a guide without a cover shares a card with its title; one with a cover sha
   expect(missing.status()).toBe(200);
   expect(missing.headers()['content-type']).toContain('image/png');
 });
+
+/** The parts of a JSON-LD node these tests read. */
+interface Node {
+  '@type': string;
+  mainEntity: Node;
+  acceptedAnswer: Node;
+  author: Node;
+  name: string;
+  headline: string;
+  text: string;
+  url: string;
+  answerCount: number;
+}
+
+/** The JSON-LD on a page, parsed. */
+async function structuredData(page: import('@playwright/test').Page) {
+  const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
+  return scripts.map((s) => JSON.parse(s) as Node);
+}
+
+test('a question thread carries Q&A structured data with its accepted answer', async ({ page }) => {
+  await page.goto('/b/coe-sem-3/1?sort=newest');
+  const [qa] = await structuredData(page);
+  expect(qa['@type']).toBe('QAPage');
+  const q = qa.mainEntity;
+  expect(q['@type']).toBe('Question');
+  expect(q.name).toBe(await page.getByRole('heading', { level: 1 }).textContent());
+  expect(q.url).toMatch(/\/b\/coe-sem-3\/1$/);
+  expect(q.acceptedAnswer['@type']).toBe('Answer');
+  expect(q.acceptedAnswer.text.length).toBeGreaterThan(0);
+  expect(q.answerCount).toBeGreaterThan(0);
+});
+
+test('a poll thread is a discussion, and a wiki guide an article', async ({ page }) => {
+  await page.goto('/b/food-hangouts/9');
+  const [post] = await structuredData(page);
+  expect(post['@type']).toBe('DiscussionForumPosting');
+  expect(post.headline).toBe(await page.getByRole('heading', { level: 1 }).textContent());
+  expect(post.author.url).toMatch(/\/u\/[^/]+$/);
+
+  await page.goto('/wiki/the-week-before-end-sems');
+  const [article] = await structuredData(page);
+  expect(article).toMatchObject({ '@type': 'Article', publisher: { name: 'DTour' } });
+  expect(article.url).toMatch(/\/wiki\/the-week-before-end-sems$/);
+
+  // Not on the guide's other tabs.
+  await page.goto('/wiki/the-week-before-end-sems?tab=talk');
+  expect(await structuredData(page)).toEqual([]);
+});

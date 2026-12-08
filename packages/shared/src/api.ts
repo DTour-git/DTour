@@ -125,6 +125,17 @@ function must<R extends { data: unknown; error: { message: string } | null }>(r:
 export const isRateLimited = (e: unknown) => e instanceof Error && e.message.startsWith('Slow down a little');
 
 /**
+ * The error to show for a failed file upload. Storage reports a refusal from the database's upload
+ * triggers only as "database error, code: DT429" (or DT403), without the message, so this words
+ * them; any other error keeps Storage's own message.
+ */
+export function uploadError(message: string): Error {
+  if (/\bDT429\b/.test(message)) return new Error("Slow down a little — you've uploaded a lot of files this hour. Try again later.");
+  if (/\bDT403\b/.test(message)) return new Error("Your account is suspended, so you can't upload files right now.");
+  return new Error(message);
+}
+
+/**
  * True when a request never reached the server (offline, DNS, timeout, aborted): the device's
  * problem, not a bug worth reporting. postgrest-js turns a failed fetch into "<ErrorName>: <message>"
  * (e.g. "TypeError: Failed to fetch", "TypeError: Network request failed"), which must() keeps;
@@ -1429,7 +1440,7 @@ export async function uploadImage(sb: DB, userId: string, file: Blob | ArrayBuff
   const ext = (fileName.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const up = await sb.storage.from('media').upload(path, file, { contentType, upsert: false });
-  if (up.error) throw new Error(up.error.message);
+  if (up.error) throw uploadError(up.error.message);
   return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
 }
 
@@ -1541,7 +1552,7 @@ export async function uploadLibraryItem(
   if (!LIBRARY_MIME_TYPES.includes(contentType)) throw new Error('Choose a PDF, PPT/PPTX, DOC/DOCX, ZIP, PNG or JPEG file.');
   const path = `${i.userId}/${i.subjectCode}/${Date.now()}-${i.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
   const up = await sb.storage.from('library').upload(path, i.file, { contentType, upsert: false });
-  if (up.error) throw new Error(up.error.message);
+  if (up.error) throw uploadError(up.error.message);
   const format =
     (
       { pdf: 'PDF', ppt: 'PPT', pptx: 'PPT', zip: 'ZIP', doc: 'DOC', docx: 'DOC', png: 'Image', jpg: 'Image', jpeg: 'Image' } as Record<
