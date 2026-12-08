@@ -17,7 +17,6 @@ import {
   saveDraft,
   similarThreads,
   suggestWikiEdit,
-  uploadImage,
   uploadLibraryItem,
   deleteDraft,
   getDraft,
@@ -27,6 +26,7 @@ import {
   type SocietyLite,
 } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
+import { uploadPhoto } from '@/lib/photo';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { appRoute } from '@/lib/routes';
@@ -142,8 +142,7 @@ function Composer({ me }: { me: ProfileRow }) {
     const a = await pickImage();
     if (!a) return;
     try {
-      const buf = await (await fetch(a.uri)).arrayBuffer();
-      const url = await uploadImage(supabase, me.id, buf, a.fileName ?? 'photo.jpg', a.mimeType ?? 'image/jpeg');
+      const url = await uploadPhoto(supabase, me.id, a, 'photo.jpg');
       setBody((b) => `${b}${b && !b.endsWith('\n') ? '\n\n' : ''}![photo](${url})\n`);
     } catch (e) {
       Alert.alert('Upload failed', (e as Error).message);
@@ -248,15 +247,7 @@ function Composer({ me }: { me: ProfileRow }) {
         return;
       }
       if (type === 'article') {
-        const coverPath = cover
-          ? await uploadImage(
-              supabase,
-              me.id,
-              await (await fetch(cover.uri)).arrayBuffer(),
-              cover.fileName ?? 'cover.jpg',
-              cover.mimeType ?? 'image/jpeg',
-            )
-          : null;
+        const coverPath = cover ? await uploadPhoto(supabase, me.id, cover, 'cover.jpg') : null;
         const slug = await createWikiArticle(supabase, { userId: me.id, title, body, boardId, coverPath });
         await discardDraft();
         if (!isMod) Alert.alert('Sent for review', 'Your guide goes live once a moderator approves it.');
@@ -288,15 +279,7 @@ function Composer({ me }: { me: ProfileRow }) {
         if (!soc) throw new Error('Only verified society accounts can post to the Society board.');
         const startTime = starts.trim() ? new Date(starts.trim().replace(' ', 'T')) : null;
         if (startTime && Number.isNaN(startTime.getTime())) throw new Error('Enter the start as YYYY-MM-DD HH:mm.');
-        const posterPath = poster
-          ? await uploadImage(
-              supabase,
-              me.id,
-              await (await fetch(poster.uri)).arrayBuffer(),
-              poster.fileName ?? 'poster.jpg',
-              poster.mimeType ?? 'image/jpeg',
-            )
-          : null;
+        const posterPath = poster ? await uploadPhoto(supabase, me.id, poster, 'poster.jpg') : null;
         await createSocietyPost(supabase, {
           userId: me.id,
           societyId: soc.id,

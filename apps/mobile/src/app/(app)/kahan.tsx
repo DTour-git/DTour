@@ -12,8 +12,9 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, dayNum, deletePlace, fonts, getPlaces, recommendPlace, toggleHeart, uploadImage, weekdayCaps } from '@dtour/shared';
+import { colors, dayNum, deletePlace, fonts, getPlaces, recommendPlace, toggleHeart, weekdayCaps } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
+import { uploadPhoto } from '@/lib/photo';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { likeLabel } from '@/lib/a11y';
@@ -94,15 +95,7 @@ export default function Kahan() {
     if (!place.name.trim()) return Alert.alert('Add a place name first.');
     setSaving(true);
     try {
-      const imagePath = photo
-        ? await uploadImage(
-            supabase,
-            viewer.id,
-            await (await fetch(photo.uri)).arrayBuffer(),
-            photo.fileName ?? 'place.jpg',
-            photo.mimeType ?? 'image/jpeg',
-          )
-        : null;
+      const imagePath = photo ? await uploadPhoto(supabase, viewer.id, photo, 'place.jpg') : null;
       await recommendPlace(supabase, {
         userId: viewer.id,
         category: place.category,

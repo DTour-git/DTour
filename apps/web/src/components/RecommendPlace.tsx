@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { IMAGE_MIME_TYPES, recommendPlace, uploadImage } from '@dtour/shared';
+import { IMAGE_MIME_TYPES, recommendPlace } from '@dtour/shared';
+import { uploadPhoto } from '@/lib/upload-photo';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from './Icon';
 import { useShell } from './shell/Shell';
@@ -19,7 +20,7 @@ export function RecommendPlace() {
     if (!me || !f.name.trim()) return;
     try {
       const sb = supabaseBrowser();
-      const imagePath = photo ? await uploadImage(sb, me.id, photo, photo.name, photo.type) : null;
+      const imagePath = photo ? await uploadPhoto(sb, me.id, photo) : null;
       await recommendPlace(sb, {
         userId: me.id,
         category: f.category,
