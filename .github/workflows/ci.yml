@@ -142,13 +142,6 @@ jobs:
       - name: Database tests (pgTAP)
         run: npm run test:db
 
-      # The browser download, keyed on the lockfile (which pins the Playwright version). The install
-      # step still runs: it skips a browser that's already there and adds the system packages.
-      - name: Restore Playwright browsers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
         working-directory: apps/web
