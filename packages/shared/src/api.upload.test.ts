@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
-import { uploadLibraryItem } from './api';
+import { isRateLimited, uploadError, uploadLibraryItem } from './api';
 
 const USER = '00000000-0000-4000-8000-00000000e2e1';
 
@@ -60,5 +60,27 @@ describe('uploadLibraryItem', () => {
     });
     await expect(uploadLibraryItem(sb as never, item)).resolves.toBe(42);
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+  });
+});
+
+describe('uploadError', () => {
+  it('words a rate-limited upload so isRateLimited() recognises it', () => {
+    const e = uploadError('database error, code: DT429');
+    expect(e.message).toMatch(/^Slow down a little — /);
+    expect(isRateLimited(e)).toBe(true);
+  });
+  it('words an upload refused by a suspension', () => {
+    expect(uploadError('database error, code: DT403').message).toBe("Your account is suspended, so you can't upload files right now.");
+  });
+  it("keeps Storage's own message otherwise", () => {
+    expect(uploadError('The object exceeded the maximum allowed size').message).toBe('The object exceeded the maximum allowed size');
+    expect(isRateLimited(uploadError('database error, code: DT4290'))).toBe(false);
+  });
+  it('is what uploadLibraryItem throws when Storage refuses the file', async () => {
+    const { sb, calls } = fakeClient(() =>
+      json(500, { statusCode: '500', error: 'DatabaseError', message: 'database error, code: DT429' }),
+    );
+    await expect(uploadLibraryItem(sb as never, item)).rejects.toThrow(/^Slow down a little/);
+    expect(calls.some((c) => c.url.pathname === '/rest/v1/library_items')).toBe(false);
   });
 });
