@@ -33,7 +33,26 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      # node_modules keyed on the lockfile: a hit skips `npm ci` (about a minute). Any change to
+      # package-lock.json misses and installs from scratch, so a stale tree can't be restored.
+      - name: Restore node_modules
+        id: deps
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-node24-scripts-${{ hashFiles('package-lock.json') }}
+      - if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci
+      # Next's own build cache (compiled modules). Restoring an older one is safe: Next checks it.
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache
+          key: next-check-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-check-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       # On main itself there is nothing to compare with, so only names and unique versions.
       - name: Migration names and versions
@@ -77,7 +96,25 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci --ignore-scripts
+      # As in `check`, but a separate entry: this job installs without running install scripts.
+      - name: Restore node_modules
+        id: deps
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+          key: deps-${{ runner.os }}-node24-noscripts-${{ hashFiles('package-lock.json') }}
+      - if: steps.deps.outputs.cache-hit != 'true'
+        run: npm ci --ignore-scripts
+      # Its own entry: the browser tests build against the local stack, not the placeholders above.
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache
+          key: next-e2e-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-e2e-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       # Retries if a port is still taken anyway, and logs what held it.
       - name: Start local Supabase
