@@ -1544,21 +1544,22 @@ export async function uploadLibraryItem(
         string
       >
     )[ext] ?? ext.toUpperCase();
-  return must(
-    await sb
-      .from('library_items')
-      .insert({
-        subject_code: i.subjectCode,
-        kind: i.kind,
-        title: i.title,
-        format,
-        size_bytes: i.size,
-        storage_path: path,
-        uploader_id: i.userId,
-      })
-      .select('id')
-      .single(),
-  ).id;
+  const row = await sb
+    .from('library_items')
+    .insert({
+      subject_code: i.subjectCode,
+      kind: i.kind,
+      title: i.title,
+      format,
+      size_bytes: i.size,
+      storage_path: path,
+      uploader_id: i.userId,
+    })
+    .select('id')
+    .single();
+  // Refused (a rate limit, a suspension): don't leave the file in storage with nothing pointing at it.
+  if (row.error) await sb.storage.from('library').remove([path]);
+  return must(row).id;
 }
 
 // ── Societies ─────────────────────────────────────────────────────────────
