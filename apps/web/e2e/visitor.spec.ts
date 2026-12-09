@@ -66,3 +66,21 @@ test('the typeface is served by DTour itself, not Google Fonts', async ({ page }
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain('sourceSerif4');
   expect(google).toEqual([]);
 });
+
+test('a search that fails says so, and Try again runs it again', async ({ page }) => {
+  let fail = true;
+  await page.route('**/rest/v1/rpc/search*', (route) => (fail ? route.abort() : route.continue()));
+  await page.goto('/boards');
+  const dialog = page.getByRole('dialog', { name: 'Search' });
+  await expect(async () => {
+    await page.keyboard.press('/');
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await dialog.getByLabel('Search query').fill('dsa pyq');
+  await expect(dialog.getByRole('alert')).toContainText('Couldn’t search right now');
+  await expect(dialog.getByText('Nothing matches.')).toHaveCount(0);
+  fail = false;
+  await dialog.getByText('try again →').click();
+  await expect(dialog.getByText(/DSA end-sem/).first()).toBeVisible();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});

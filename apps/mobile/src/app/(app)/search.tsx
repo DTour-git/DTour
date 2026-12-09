@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { colors, fonts, MOBILE_SCOPES, parseQuery, search, type RankedDoc } from '@dtour/shared';
+import { colors, fonts, isNetworkError, MOBILE_SCOPES, parseQuery, search, type RankedDoc } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { appRoute } from '@/lib/routes';
 import { T, Kicker } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { Screen } from '@/components/ui';
+import { LoadError, Screen } from '@/components/ui';
+import { reportError } from '@/lib/monitoring';
 
 const SCOPES = Object.keys(MOBILE_SCOPES);
 
@@ -18,6 +19,9 @@ export default function Search() {
   const [res, setRes] = useState<RankedDoc[]>([]);
   const [total, setTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  // A failed search, shown instead of "Nothing matches"; bumping `attempt` runs it again.
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -25,17 +29,25 @@ export default function Search() {
     const t = setTimeout(
       async () => {
         const p = parseQuery(q, MOBILE_SCOPES[scope]);
-        const r = await search(supabase, p.q, p.kind);
-        if (id === seq.current) {
+        try {
+          const r = await search(supabase, p.q, p.kind);
+          if (id !== seq.current) return;
           setRes(r.results);
           setTotal(r.total);
-          setLoaded(true);
+          setError(null);
+        } catch (e) {
+          if (id !== seq.current) return;
+          setRes([]);
+          setTotal(0);
+          setError((e as Error).message);
+          if (!isNetworkError(e)) reportError(e);
         }
+        setLoaded(true);
       },
       q ? 90 : 0,
     );
     return () => clearTimeout(t);
-  }, [q, scope]);
+  }, [q, scope, attempt]);
 
   const open = (r?: RankedDoc) => r && router.replace(appRoute(r.route));
   const p = res[0];
@@ -131,7 +143,8 @@ export default function Search() {
             </T>
           </Pressable>
         ))}
-        {loaded && !res.length && (
+        <LoadError error={error} onRetry={() => setAttempt((a) => a + 1)} />
+        {loaded && !error && !res.length && (
           <View style={{ paddingVertical: 28, paddingHorizontal: 20 }}>
             <T size={15} color={colors.neutral700}>
               Nothing matches.{' '}
