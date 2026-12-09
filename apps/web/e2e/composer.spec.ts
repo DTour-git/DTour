@@ -71,3 +71,23 @@ test('a malformed draft id opens an empty composer instead of an error', async (
   await expect(page.getByRole('heading', { level: 1, name: 'What do you want to share?' })).toBeVisible();
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('');
 });
+
+test('leaving with unsaved writing asks first; a saved draft leaves freely', async ({ page }) => {
+  const title = `${marker} unsaved`;
+  await signIn(page, 'e2e.student', '/new');
+  // True when the page would stop a tab close or reload to ask.
+  const asks = () =>
+    page.evaluate(() => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+  expect(await asks()).toBe(false);
+  await page.getByLabel('Title', { exact: true }).fill(title);
+  await expect.poll(asks).toBe(true);
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await expect.poll(asks).toBe(false);
+  await page.getByPlaceholder(/Add context/).fill('More writing.');
+  await expect.poll(asks).toBe(true);
+});
