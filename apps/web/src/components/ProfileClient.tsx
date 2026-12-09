@@ -12,12 +12,21 @@ import { Dialog } from './Manage';
 
 export function OpenToTeams({ profile, editable }: { profile: ProfileRow; editable: boolean }) {
   const router = useRouter();
+  const { toast } = useShell();
   const [on, setOn] = useState(profile.open_to_teams);
   const [skills, setSkills] = useState(profile.skills);
   const [draft, setDraft] = useState('');
+  // Shows the change at once; if saving fails, puts back what was there and says why.
   const persist = async (patch: Partial<ProfileRow>) => {
-    await updateProfile(supabaseBrowser(), profile.id, patch);
-    router.refresh();
+    const before = { on, skills };
+    try {
+      await updateProfile(supabaseBrowser(), profile.id, patch);
+      router.refresh();
+    } catch (e) {
+      if ('open_to_teams' in patch) setOn(before.on);
+      if ('skills' in patch) setSkills(before.skills);
+      toast((e as Error).message);
+    }
   };
   const add = () => {
     const s = draft.trim();
