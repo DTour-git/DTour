@@ -1285,7 +1285,9 @@ export async function getWikiIndex(sb: DB) {
     mostRead: articles[0] ?? null,
     articleCount: articles.length,
     editorCount: Math.max(
-      must(editors) ?? 0,
+      // Not must(): until the migration adding wiki_editor_count reaches a database, the page still
+      // loads, counting from the guides alone.
+      editors.error ? 0 : (editors.data ?? 0),
       articles.reduce((s, a) => s + a.editor_count, 0),
     ),
   };
