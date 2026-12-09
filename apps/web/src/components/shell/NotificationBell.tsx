@@ -40,7 +40,12 @@ export function NotificationBell() {
           unreadNotificationCount(sb).then(setUnread);
           setItems(null);
         })
-        .subscribe();
+        // On every (re)join, catch up on notifications that came while the connection was down.
+        .subscribe((status) => {
+          if (status !== 'SUBSCRIBED' || !alive) return;
+          unreadNotificationCount(sb).then(setUnread);
+          setItems(null);
+        });
     });
     return () => {
       alive = false;

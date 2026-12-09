@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { cleanup, signIn } from './helpers';
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { adminInsert, cleanup, signIn } from './helpers';
 
 // The Lounge as more than one person sees it: a message a student sends shows up
 // live for another student and for a visitor, rooms keep their messages apart,
@@ -106,4 +106,32 @@ test.describe('a visitor in the Lounge', () => {
     await lounge.getByRole('button', { name: 'Report message' }).first().click();
     await expect(page).toHaveURL(/\/login\?next=/);
   });
+});
+
+test('a message missed while the connection was down shows up once it reconnects', async ({ page }) => {
+  const text = `${prefix} missed while offline`;
+  // Pass Realtime through, except the live event for `text`: the page never hears about it, as if the
+  // connection had dropped. Then cut the socket; only the catch-up after rejoining can show it.
+  const sockets: WebSocketRoute[] = [];
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
+    sockets.push(ws);
+    const server = ws.connectToServer();
+    server.onMessage((m) => {
+      if (!(typeof m === 'string' ? m : m.toString()).includes(text)) ws.send(m);
+    });
+  });
+  const ready = realtimeReady(page, 'lounge:global');
+  await page.goto('/lounge');
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
+  await expect(lounge).toBeVisible();
+  await ready;
+
+  await adminInsert('lounge_messages', { room_slug: 'global', author_id: '00000000-0000-4000-8000-00000000e2e1', body: text });
+  const message = lounge.locator('.lounge-msg').filter({ hasText: text });
+  await page.waitForTimeout(1500);
+  await expect(message).toHaveCount(0); // the live event really was lost
+
+  await sockets[0].close({ code: 4000, reason: 'e2e: connection lost' });
+  await expect(message).toBeVisible({ timeout: 20_000 });
+  expect(sockets.length).toBeGreaterThan(1); // it came back through a new connection
 });

@@ -1845,6 +1845,25 @@ export async function getLoungeMessages(sb: DB, room: string, limit = 60, before
   const rows = must(await q.order('created_at', { ascending: false }).limit(limit));
   return (rows as unknown as LoungeMessage[]).map((m) => withAuthor(m)).reverse();
 }
+/**
+ * Merges a fresh copy of a room's latest page (getLoungeMessages) into the messages on screen, after
+ * the live connection (re)joins: anything sent, edited or deleted while it was down is caught up.
+ * Older pages loaded by scrolling up are kept unless the fresh page doesn't reach back to them (more
+ * than a page was missed); then the list restarts from the fresh page. Unsent messages stay
+ * at the end until the fresh page has them.
+ */
+export function mergeLatestLounge(current: LoungeMessage[], latest: LoungeMessage[], limit = 60): LoungeMessage[] {
+  const sent = current.filter((m) => !m.pending);
+  // An unsent message is done once a message new to the screen has its author and text.
+  const arrived = latest.filter((l) => !sent.some((m) => m.id === l.id));
+  const unsent = current.filter((m) => m.pending && !arrived.some((l) => l.body === m.body && l.author.id === m.author.id));
+  if (!latest.length) return unsent;
+  const oldest = latest[0].created_at;
+  const older = sent.filter((m) => m.created_at < oldest);
+  // A full fresh page that shares nothing with what's shown may have left a gap behind it.
+  const gap = latest.length >= limit && older.length > 0 && !sent.some((m) => latest.some((l) => l.id === m.id));
+  return gap ? [...latest, ...unsent] : [...older, ...latest, ...unsent];
+}
 export async function getLoungeMessage(sb: DB, id: number) {
   return withAuthor(must(await sb.from('lounge_messages').select(LOUNGE_SELECT).eq('id', id).single()) as unknown as LoungeMessage);
 }

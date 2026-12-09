@@ -45,7 +45,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           unreadNotificationCount(supabase).then(setUnread);
           setVersion((v) => v + 1);
         })
-        .subscribe();
+        // On every (re)join, catch up on notifications that came while the connection was down.
+        .subscribe((status) => {
+          if (status !== 'SUBSCRIBED') return;
+          unreadNotificationCount(supabase).then(setUnread);
+          setVersion((v) => v + 1);
+        });
     })();
     return () => {
       if (ch) supabase.removeChannel(ch);
