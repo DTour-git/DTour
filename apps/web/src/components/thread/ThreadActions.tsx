@@ -159,6 +159,7 @@ export function ReplyComposer({
           autoFocus
           value={body}
           onChange={(e) => setBody(e.target.value)}
+          maxLength={10000}
           placeholder={placeholder}
           aria-label="Reply"
           rows={4}
@@ -324,6 +325,7 @@ export function ReplyItem({
               autoFocus
               value={editing}
               onChange={(e) => setEditing(e.target.value)}
+              maxLength={10000}
               rows={4}
               aria-label="Edit reply"
               onKeyDown={(e) => {
