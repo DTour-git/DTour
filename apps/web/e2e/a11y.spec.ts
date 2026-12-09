@@ -113,6 +113,9 @@ test.describe('accessibility', () => {
       '/new',
       '/new?type=question',
       '/new?type=poll',
+      '/new?type=team',
+      '/new?type=event',
+      '/new?type=article',
     ])
       await check(page, path);
   });

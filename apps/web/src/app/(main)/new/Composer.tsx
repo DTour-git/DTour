@@ -905,7 +905,12 @@ export function Composer({
             )}
             <div style={{ gridColumn: '1 / -1' }}>
               <Label>Poster image</Label>
-              <input type="file" accept={IMAGE_MIME_TYPES.join(',')} onChange={(e) => setPoster(e.target.files?.[0] ?? null)} />
+              <input
+                type="file"
+                aria-label="Poster image"
+                accept={IMAGE_MIME_TYPES.join(',')}
+                onChange={(e) => setPoster(e.target.files?.[0] ?? null)}
+              />
               {poster && <div style={{ marginTop: 5, fontSize: 13 }}>{poster.name}</div>}
             </div>
             <div
@@ -959,7 +964,12 @@ export function Composer({
         {type === 'article' && (
           <div style={{ marginTop: 16 }}>
             <Label>Cover image</Label>
-            <input type="file" accept={IMAGE_MIME_TYPES.join(',')} onChange={(e) => setCover(e.target.files?.[0] ?? null)} />
+            <input
+              type="file"
+              aria-label="Cover image"
+              accept={IMAGE_MIME_TYPES.join(',')}
+              onChange={(e) => setCover(e.target.files?.[0] ?? null)}
+            />
             {cover && <div style={{ marginTop: 5, fontSize: 13 }}>{cover.name}</div>}
           </div>
         )}
