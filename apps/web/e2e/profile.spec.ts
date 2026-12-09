@@ -79,4 +79,21 @@ test.describe('profile', () => {
     }).toPass({ timeout: 15_000 });
     await visitor.context().close();
   });
+
+  test('a toggle that fails to save goes back and says why', async ({ page }) => {
+    await signIn(page, 'e2e.student', '/u/e2e.student');
+    await page.route('**/rest/v1/profiles*', (route) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({
+            status: 400,
+            contentType: 'application/json',
+            body: JSON.stringify({ code: 'DT403', message: 'You can’t post right now.' }),
+          })
+        : route.continue(),
+    );
+    const toggle = page.getByRole('button', { name: 'Open to teams' });
+    await toggle.click();
+    await expect(page.getByText('You can’t post right now.')).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
 });

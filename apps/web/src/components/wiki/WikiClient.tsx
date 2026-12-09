@@ -10,16 +10,24 @@ import { useShell } from '../shell/Shell';
 import { ReportDialog, linkBtn } from '../Manage';
 
 export function Useful({ articleId, count, mine }: { articleId: number; count: number; mine: boolean | null }) {
-  const { requireMe } = useShell();
+  const { requireMe, toast } = useShell();
   const [m, setM] = useState(mine);
   const [c, setC] = useState(count);
   const set = async (useful: boolean) => {
     const me = requireMe();
     if (!me) return;
     const next = m === useful ? null : useful;
+    const before = { m, c };
     setC(c + (next === true ? 1 : 0) - (m === true ? 1 : 0));
     setM(next);
-    await setWikiFeedback(supabaseBrowser(), articleId, me.id, next);
+    try {
+      await setWikiFeedback(supabaseBrowser(), articleId, me.id, next);
+    } catch (e) {
+      // Put the buttons back as they were, so they don't show feedback that wasn't saved.
+      setM(before.m);
+      setC(before.c);
+      toast((e as Error).message);
+    }
   };
   return (
     <>
