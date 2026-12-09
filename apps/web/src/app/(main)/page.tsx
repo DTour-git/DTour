@@ -75,7 +75,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   {d.lead.standfirst}
                 </p>
               )}
-              <Halftone height={280} label={d.lead.image_label} src={d.lead.image_path} />
+              <Halftone height={280} label={d.lead.image_label} src={d.lead.image_path} priority />
               <div
                 style={{
                   display: 'flex',
