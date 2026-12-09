@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { adminInsert, cleanup, signIn } from './helpers';
+import { adminInsert, adminSelect, cleanup, signIn } from './helpers';
 
 // #10: the thread lifecycle: create, edit, delete, vote, save, accept an answer.
 // Everything these tests create starts with the marker and is removed in afterAll.
@@ -108,4 +108,24 @@ test('a student can vote on, save and accept an answer on a thread', async ({ pa
   await page.getByRole('button', { name: 'Accept answer' }).click();
   await expect(page.getByText('Accepted', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Unaccept' })).toBeVisible();
+});
+
+test('a thread with more than 1,000 replies shows every one', async ({ page }) => {
+  test.setTimeout(90_000);
+  const title = `${prefix} long thread`;
+  // The moderator writes the thread and every reply, so nobody is notified.
+  await adminInsert('threads', { board_id: CAMPUS_BUZZ, author_id: MODERATOR, title, body: 'Many replies.' });
+  const [thread] = await adminSelect<{ id: number }>('threads', `title=eq.${encodeURIComponent(title)}&select=id`);
+  const replies = Array.from({ length: 1005 }, (_, i) => ({
+    thread_id: thread.id,
+    author_id: MODERATOR,
+    body: `${prefix} reply ${i + 1}`,
+  }));
+  await adminInsert('replies', replies);
+
+  await page.goto(`/b/campus-buzz/${thread.id}`);
+  await expect(page.getByText(`${prefix} reply 1`, { exact: true })).toBeVisible();
+  // Past PostgREST's 1,000-row cap: these were cut off before.
+  await expect(page.getByText(`${prefix} reply 1001`, { exact: true })).toBeAttached();
+  await expect(page.getByText(`${prefix} reply 1005`, { exact: true })).toBeAttached();
 });

@@ -200,18 +200,40 @@ describe('getThread', () => {
       subjects: { branch_code: 'COE', semester: 3 },
     };
     const from = (t: string) => {
+      let range: [number, number] | null = null;
       const q: Record<string, unknown> = { select: (s: string) => ((selects[t] = s), q) };
       for (const m of ['eq', 'neq', 'order', 'limit', 'maybeSingle']) q[m] = () => q;
+      q.range = (a: number, b: number) => ((range = [a, b]), q);
       q.then = (ok: (v: unknown) => unknown, err: (e: unknown) => unknown) => {
         log.push(`start ${t}`);
         return new Promise((r) => setTimeout(r, t === 'threads' ? 0 : 5))
-          .then(() => (log.push(`end ${t}`), { data: data[t] ?? (list.includes(t) ? [] : null), error: null }))
+          .then(() => {
+            log.push(`end ${t}`);
+            const d = data[t];
+            return { data: (typeof d === 'function' ? d(range) : d) ?? (list.includes(t) ? [] : null), error: null };
+          })
           .then(ok, err);
       };
       return q;
     };
-    return { sb: { from } as unknown as Parameters<typeof getThread>[0], log, selects };
+    return { sb: { from } as unknown as Parameters<typeof getThread>[0], log, selects, data };
   };
+  it('pages through replies past the 1,000-row cap', async () => {
+    const f = fake(row('discussion'));
+    const reply = (id: number) => ({ id, thread_id: 1, parent_id: null, body: '', author: { handle: 'a' } });
+    const asked: [number, number][] = [];
+    // 1,000 rows on the first page, 2 on the second: a full page means there may be more.
+    f.data.replies = (r: [number, number]) => {
+      asked.push(r);
+      return r[0] === 0 ? Array.from({ length: 1000 }, (_, i) => reply(i + 1)) : [reply(1001), reply(1002)];
+    };
+    const d = await getThread(f.sb, 1, null);
+    expect(asked).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
+    expect(d?.replies).toHaveLength(1002);
+  });
   const row = (kind: string, attachment: unknown = null) => ({
     id: 1,
     kind,
