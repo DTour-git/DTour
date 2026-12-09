@@ -1,17 +1,20 @@
 'use client';
 
-import { IMAGE_QUALITY, shrinkPlan, uploadImage } from '@dtour/shared';
+import { IMAGE_QUALITY, jpegHasGps, shrinkPlan, uploadImage } from '@dtour/shared';
 
 /**
  * Scales a photo down to MAX_IMAGE_EDGE and re-encodes it (which also drops EXIF data such as GPS
- * position). Returns the original when it already fits, is a GIF, or the browser can't decode it
- * (Chrome and Firefox can't read HEIC): uploadImage() then decides whether it may go up as it is.
+ * position). A JPEG that fits is re-encoded only if it carries a GPS position. Returns the original
+ * when it already fits, is a GIF, or the browser can't decode it (Chrome and Firefox can't read
+ * HEIC): uploadImage() then decides whether it may go up as it is.
  */
 export async function shrinkImage(file: File): Promise<File> {
   let bitmap: ImageBitmap | undefined;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const plan = shrinkPlan(bitmap.width, bitmap.height, file.type, file.name);
+    // EXIF sits in the first 64 KB of a JPEG.
+    const gps = /^image\/jpe?g$/i.test(file.type) && jpegHasGps(new Uint8Array(await file.slice(0, 65536 + 16).arrayBuffer()));
+    const plan = shrinkPlan(bitmap.width, bitmap.height, file.type, file.name, gps);
     if (!plan) return file;
     const canvas = document.createElement('canvas');
     canvas.width = plan.width;
@@ -27,9 +30,10 @@ export async function shrinkImage(file: File): Promise<File> {
     ctx.drawImage(bitmap, 0, 0, plan.width, plan.height);
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, plan.mimeType, IMAGE_QUALITY));
     if (!blob || blob.type !== plan.mimeType) return file;
-    // A HEIC is converted whatever the size, so other browsers can show it; otherwise keep the smaller.
+    // A HEIC is converted whatever the size, so other browsers can show it, and a photo with a GPS
+    // position so it doesn't go up with it; otherwise keep the smaller.
     const heic = /^image\/hei[cf]$/i.test(file.type);
-    if (!heic && blob.size >= file.size) return file;
+    if (!heic && !gps && blob.size >= file.size) return file;
     return new File([blob], plan.fileName, { type: plan.mimeType });
   } catch {
     return file;
