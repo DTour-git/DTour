@@ -10,6 +10,7 @@ import {
   getLoungeMessage,
   getLoungeMessages,
   mergeLatestLounge,
+  isNetworkError,
   isRateLimited,
   promoteLoungeMessage,
   sendLoungeMessage,
@@ -18,6 +19,7 @@ import {
 } from '@dtour/shared';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { reportError } from '@/lib/monitoring';
 import { Icon } from '../Icon';
 import { Seal } from '../ui';
 import { OnlineCount, useShell } from './Shell';
@@ -62,6 +64,12 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
   const [reporting, setReporting] = useState<number | null>(null);
   const [promoting, setPromoting] = useState<LoungeMessage | null>(null);
   const [hasOlder, setHasOlder] = useState(false);
+  // 'loading' until the room's first page arrives, 'failed' if it couldn't be loaded; bumping
+  // `attempt` loads it again.
+  const [attempt, setAttempt] = useState(0);
+  const loadKey = `${room}:${attempt}`;
+  const [result, setResult] = useState<{ key: string; status: 'ready' | 'failed' } | null>(null);
+  const status = result?.key === loadKey ? result.status : 'loading';
   const keepScroll = useRef<number | null>(null); // set while prepending older messages
   const list = useRef<HTMLDivElement>(null);
   const current = rooms.find((r) => r.slug === room);
@@ -72,6 +80,7 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
     // Load the room, and again whenever the live connection (re)joins: messages sent, edited or deleted
     // while it was down, or before it first joined, would otherwise never show up.
     let loaded = false;
+    const key = `${room}:${attempt}`;
     const sync = () =>
       getLoungeMessages(sb, room)
         .then((latest) => {
@@ -80,8 +89,14 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
           loaded = true;
           setMsgs((cur) => (first ? latest : mergeLatestLounge(cur, latest)));
           setHasOlder((h) => (first ? false : h) || latest.length >= 60);
+          setResult({ key, status: 'ready' });
         })
-        .catch(() => {});
+        .catch((e) => {
+          // Only an empty room needs the error; a failed catch-up keeps what's on screen.
+          if (!alive || loaded) return;
+          setResult({ key, status: 'failed' });
+          if (!isNetworkError(e)) reportError(e);
+        });
     void sync();
     const ch = sb
       .channel(`lounge:${room}`)
@@ -121,7 +136,7 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
       alive = false;
       sb.removeChannel(ch);
     };
-  }, [room]);
+  }, [room, attempt]);
 
   useEffect(() => {
     const el = list.current;
@@ -357,7 +372,18 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
         ))}
         {promoting && <PromoteDialog message={promoting} onClose={() => setPromoting(null)} />}
         {reporting && <ReportDialog target={{ loungeMessageId: reporting }} onClose={() => setReporting(null)} />}
-        {!msgs.length && <div style={{ color: 'var(--color-neutral-700)', fontStyle: 'italic' }}>Quiet in here. Say hi.</div>}
+        {status === 'failed' && !msgs.length && (
+          <div role="alert" style={{ color: 'var(--color-neutral-700)', fontStyle: 'italic' }}>
+            Couldn’t load this room. Check your connection and{' '}
+            <button type="button" style={linkBtn} onClick={() => setAttempt((a) => a + 1)}>
+              try again
+            </button>
+            .
+          </div>
+        )}
+        {status === 'ready' && !msgs.length && (
+          <div style={{ color: 'var(--color-neutral-700)', fontStyle: 'italic' }}>Quiet in here. Say hi.</div>
+        )}
       </div>
       <div style={{ padding: '14px 18px 20px' }}>
         <form
