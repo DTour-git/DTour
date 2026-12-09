@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { adminInsert, cleanup, signIn } from './helpers';
+import { postReply } from '@dtour/shared';
+import { adminInsert, adminSelect, cleanup, signIn, signInClient } from './helpers';
 
 // #10: the thread lifecycle: create, edit, delete, vote, save, accept an answer.
 // Everything these tests create starts with the marker and is removed in afterAll.
@@ -108,4 +109,13 @@ test('a student can vote on, save and accept an answer on a thread', async ({ pa
   await page.getByRole('button', { name: 'Accept answer' }).click();
   await expect(page.getByText('Accepted', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Unaccept' })).toBeVisible();
+});
+
+test('a reply over the length limit is refused in words, not Postgres', async () => {
+  const [thread] = await adminSelect<{ id: number }>('threads', 'select=id&order=id&limit=1');
+  const sb = await signInClient();
+  // Refused by the replies_body_check constraint, so nothing is written.
+  await expect(postReply(sb, { threadId: thread.id, userId: STUDENT, body: 'x'.repeat(10_001) })).rejects.toThrow(
+    'A reply can be up to 10,000 characters.',
+  );
 });

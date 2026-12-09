@@ -390,6 +390,7 @@ export default function Thread() {
             <TextInput
               value={draft}
               onChangeText={setDraft}
+              maxLength={10000}
               placeholder={me ? 'Add a reply…' : 'Sign in to reply'}
               accessibilityLabel={replyTo ? `Reply to ${atHandle(replyTo.author)}` : 'Reply'}
               onFocus={() => {

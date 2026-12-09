@@ -1,6 +1,7 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  dbErrorMessage,
   getSitemapEntries,
   threadBoardSlug,
   deleteDraft,
@@ -329,5 +330,28 @@ describe('route helpers', () => {
   it('threadBoardSlug is null for a missing thread', async () => {
     expect(await threadBoardSlug(fakeDb(() => null).sb, 5)).toBeNull();
     expect(await threadBoardSlug(fakeDb(() => ({ board: { slug: 'coe' } })).sb, 5)).toBe('coe');
+  });
+});
+
+describe('dbErrorMessage', () => {
+  it('words a refused length check by its constraint', () => {
+    expect(
+      dbErrorMessage({ code: '23514', message: 'new row for relation "replies" violates check constraint "replies_body_check"' }),
+    ).toBe('A reply can be up to 10,000 characters.');
+    expect(
+      dbErrorMessage({ code: '23514', message: 'new row for relation "threads" violates check constraint "threads_title_check"' }),
+    ).toBe('A title needs 3 to 140 characters.');
+  });
+
+  it('has a fallback for checks it does not know, and words duplicates', () => {
+    expect(dbErrorMessage({ code: '23514', message: 'violates check constraint "something_new"' })).toMatch(/Check its length/);
+    expect(dbErrorMessage({ code: '23505', message: 'duplicate key value violates unique constraint "x"' })).toBe('That already exists.');
+  });
+
+  it("keeps every other message, including the database's own", () => {
+    expect(dbErrorMessage({ code: 'DT429', message: 'Slow down a little — try again in 3 minutes.' })).toBe(
+      'Slow down a little — try again in 3 minutes.',
+    );
+    expect(dbErrorMessage({ message: 'Failed to fetch' })).toBe('Failed to fetch');
   });
 });
