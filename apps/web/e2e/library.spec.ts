@@ -176,3 +176,10 @@ test.describe('library', () => {
     await expect(item).toHaveText('1');
   });
 });
+
+test('a subject search that fails says so', async ({ page }) => {
+  await page.route('**/rest/v1/subjects?*or=*', (route) => route.abort());
+  await page.goto('/library/COE/3');
+  await page.getByRole('textbox', { name: 'Search subjects' }).fill('signals');
+  await expect(page.getByRole('alert').filter({ hasText: 'Couldn’t search subjects' })).toBeVisible();
+});

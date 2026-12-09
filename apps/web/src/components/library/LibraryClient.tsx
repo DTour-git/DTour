@@ -12,10 +12,26 @@ import { Dialog } from '../Manage';
 export function SubjectSearch() {
   const [q, setQ] = useState('');
   const [res, setRes] = useState<SubjectRow[]>([]);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!q.trim()) return;
-    const t = setTimeout(async () => setRes(await searchSubjects(supabaseBrowser(), q.trim())), 120);
-    return () => clearTimeout(t);
+    let live = true; // a slow answer for an older query must not replace a newer one, or come back after clearing
+    const t = setTimeout(async () => {
+      try {
+        const rows = await searchSubjects(supabaseBrowser(), q.trim());
+        if (!live) return;
+        setRes(rows);
+        setFailed(false);
+      } catch {
+        if (!live) return;
+        setRes([]);
+        setFailed(true);
+      }
+    }, 120);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, [q]);
   return (
     <div style={{ position: 'relative' }}>
@@ -39,7 +55,10 @@ export function SubjectSearch() {
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
-            if (!e.target.value.trim()) setRes([]);
+            if (!e.target.value.trim()) {
+              setRes([]);
+              setFailed(false);
+            }
           }}
           placeholder="Search subjects, codes like CO201"
           aria-label="Search subjects"
@@ -53,7 +72,7 @@ export function SubjectSearch() {
           }}
         />
       </label>
-      {res.length > 0 && (
+      {(res.length > 0 || failed) && (
         <div
           style={{
             position: 'absolute',
@@ -67,6 +86,11 @@ export function SubjectSearch() {
             padding: '6px 0',
           }}
         >
+          {failed && (
+            <div role="alert" style={{ padding: '8px 14px', fontSize: 15, color: 'var(--color-neutral-700)' }}>
+              Couldn’t search subjects. Check your connection and try again.
+            </div>
+          )}
           {res.map((s) => (
             <Link
               key={s.code}

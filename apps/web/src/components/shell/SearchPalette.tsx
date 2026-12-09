@@ -25,6 +25,9 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
   const [results, setResults] = useState<RankedDoc[]>([]);
   const [total, setTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  // A failed search, shown instead of "Nothing matches"; bumping `attempt` runs it again.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const seq = useRef(0);
   const { dialogProps } = useDialog(onClose, { label: 'Search' });
 
@@ -39,6 +42,12 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
           setResults(r.results);
           setTotal(r.total);
           setSel(0);
+          setFailed(false);
+        } catch {
+          if (id !== seq.current) return;
+          setResults([]);
+          setTotal(0);
+          setFailed(true);
         } finally {
           if (id === seq.current) setLoaded(true);
         }
@@ -46,7 +55,7 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
       q ? 90 : 0,
     );
     return () => window.clearTimeout(t);
-  }, [q, scope]);
+  }, [q, scope, attempt]);
 
   const open = (r: RankedDoc | undefined) => {
     if (!r) return;
@@ -216,7 +225,15 @@ function Palette({ initialQuery, onClose }: { initialQuery: string; onClose: () 
                 <span style={{ fontSize: 11.5, color: 'var(--color-neutral-700)', flex: 'none' }}>{r.kind}</span>
               </div>
             ))}
-            {loaded && !results.length && (
+            {loaded && failed && (
+              <div role="alert" style={{ padding: '30px 22px', fontSize: 15, color: 'var(--color-neutral-700)' }}>
+                Couldn’t search right now. Check your connection and{' '}
+                <a onClick={() => setAttempt((a) => a + 1)} style={{ fontWeight: 600 }}>
+                  try again →
+                </a>
+              </div>
+            )}
+            {loaded && !failed && !results.length && (
               <div style={{ padding: '30px 22px', fontSize: 15, color: 'var(--color-neutral-700)' }}>
                 Nothing matches.{' '}
                 <a
