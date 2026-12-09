@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminInsert, cleanup } from './helpers';
+import { adminInsert, cleanup, devAdmin } from './helpers';
 
 // #16: robots.txt, the sitemap and link-preview metadata.
 const stamp = Date.now();
@@ -203,4 +203,12 @@ test('a poll thread is a discussion, and a wiki guide an article', async ({ page
   // Not on the guide's other tabs.
   await page.goto('/wiki/the-week-before-end-sems?tab=talk');
   expect(await structuredData(page)).toEqual([]);
+});
+
+test('pages ask the browser to open the Supabase connection early', async ({ request }) => {
+  const link = (await request.get('/')).headers()['link'] ?? '';
+  const origin = new URL(devAdmin.url!).origin;
+  // Once for photos (no CORS) and once for the client's requests (CORS), which use separate connections.
+  expect(link).toContain(`<${origin}>; rel=preconnect,`);
+  expect(link).toContain(`<${origin}>; rel=preconnect; crossorigin`);
 });
