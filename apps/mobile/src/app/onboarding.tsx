@@ -5,14 +5,14 @@ import { supabase } from '@/lib/supabase';
 import { useAuth, useMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { T } from '@/components/T';
-import { Avatar, LogoMark, Pill, PrimaryBtn, Screen, Tag } from '@/components/ui';
+import { Avatar, LoadError, LogoMark, Pill, PrimaryBtn, Screen, Tag } from '@/components/ui';
 import { HandleHint } from '@/components/HandleHint';
 import { useHandleCheck } from '@/lib/useHandleCheck';
 
 export default function Onboarding() {
   const me = useMe()!; // onboarding is only reachable while signed in
   const { refreshProfile } = useAuth();
-  const { data: branches } = useData(() => getBranches(supabase));
+  const { data: branches, error: loadError, reload } = useData(() => getBranches(supabase));
   const [handle, setHandle] = useState(me.handle);
   const [branch, setBranch] = useState(me.branch_code ?? '');
   const [grad, setGrad] = useState(me.grad_year ?? 0);
@@ -46,6 +46,7 @@ export default function Onboarding() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 40 }} keyboardShouldPersistTaps="handled">
+        <LoadError error={loadError} onRetry={reload} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <LogoMark size={24} />
           <T size={27} w={600} ls={-0.03}>
