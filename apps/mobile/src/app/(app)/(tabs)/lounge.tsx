@@ -10,6 +10,7 @@ import {
   fonts,
   getLoungeMessage,
   getLoungeMessages,
+  isNetworkError,
   mergeLatestLounge,
   getLoungeRooms,
   isRateLimited,
@@ -21,11 +22,12 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
+import { reportError } from '@/lib/monitoring';
 import { usePresence } from '@/lib/presence';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
 import { MentionText } from '@/components/Markdown';
-import { Avatar, FlairTag, IconBtn, Screen, Seal, Tag } from '@/components/ui';
+import { Avatar, FlairTag, IconBtn, LoadError, Screen, Seal, Tag } from '@/components/ui';
 import { ActionSheet, EditSheet, PromoteSheet, ReportSheet, type SheetAction } from '@/components/Sheets';
 
 const SEEN_KEY = 'dtour_lounge_seen';
@@ -35,7 +37,10 @@ export default function Lounge() {
   const viewer = useMe();
   const requireMe = useRequireMe();
   const { online } = usePresence();
-  const { data: rooms } = useData(() => getLoungeRooms(supabase));
+  const { data: rooms, error: roomsError, reload: reloadRooms } = useData(() => getLoungeRooms(supabase));
+  // A failed message load, shown with a retry; bumping `attempt` loads the room again.
+  const [msgError, setMsgError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const params = useLocalSearchParams<{ room?: string }>();
   const [room, setRoom] = useState(params.room ?? 'global');
   useEffect(() => {
@@ -67,8 +72,14 @@ export default function Lounge() {
           loaded = true;
           setMsgs((cur) => (first ? latest : mergeLatestLounge(cur, latest)));
           setHasOlder((h) => (first ? false : h) || latest.length >= 60);
+          setMsgError(null);
         })
-        .catch(() => {});
+        .catch((e) => {
+          // Only an empty room needs the error; a failed catch-up keeps what's on screen.
+          if (!alive || loaded) return;
+          setMsgError((e as Error).message);
+          if (!isNetworkError(e)) reportError(e);
+        });
     void sync();
     const ch = supabase
       .channel(`lounge:${room}`)
@@ -103,7 +114,7 @@ export default function Lounge() {
       alive = false;
       supabase.removeChannel(ch);
     };
-  }, [room]);
+  }, [room, attempt]);
 
   // Unread counts per room since you last opened it.
   useEffect(() => {
@@ -286,6 +297,13 @@ export default function Lounge() {
           </T>
         </Pressable>
       )}
+      <LoadError
+        error={roomsError ?? msgError}
+        onRetry={async () => {
+          if (roomsError) await reloadRooms();
+          if (msgError) setAttempt((a) => a + 1);
+        }}
+      />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
         <FlatList
           ref={list}
