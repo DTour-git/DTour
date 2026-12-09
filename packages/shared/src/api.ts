@@ -1276,7 +1276,7 @@ export async function getWikiIndex(sb: DB) {
       .select('id,slug,title,category_id,editor_count,read_minutes,checked_at,cover_label,cover_path,views_week')
       .eq('status', 'published')
       .order('views_week', { ascending: false }),
-    sb.from('wiki_revisions').select('editor_id'),
+    sb.rpc('wiki_editor_count'),
   ]);
   const articles = must(arts);
   return {
@@ -1285,7 +1285,9 @@ export async function getWikiIndex(sb: DB) {
     mostRead: articles[0] ?? null,
     articleCount: articles.length,
     editorCount: Math.max(
-      new Set(must(editors).map((e) => e.editor_id)).size,
+      // Not must(): until the migration adding wiki_editor_count reaches a database, the page still
+      // loads, counting from the guides alone.
+      editors.error ? 0 : (editors.data ?? 0),
       articles.reduce((s, a) => s + a.editor_count, 0),
     ),
   };

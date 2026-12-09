@@ -2628,6 +2628,7 @@ export type Database = {
       toggle_rsvp: { Args: { p_post: number }; Returns: boolean }
       toggle_team_request: { Args: { p_team: number }; Returns: boolean }
       unused_media: { Args: { p_user: string }; Returns: string[] }
+      wiki_editor_count: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       [_ in never]: never
