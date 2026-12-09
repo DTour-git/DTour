@@ -121,6 +121,22 @@ function must<R extends { data: unknown; error: { message: string; code?: string
   return r.data as Ok<R>;
 }
 
+/**
+ * Every row of a query that can pass PostgREST's 1,000-row cap (`max_rows`), fetched a page at a
+ * time. `page` builds the query for one range and must order it stably (end on a unique column).
+ */
+async function allRows<R extends { data: unknown[] | null; error: { message: string } | null }>(
+  page: (from: number, to: number) => PromiseLike<R>,
+): Promise<NonNullable<R['data']>> {
+  const PAGE = 1000;
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const got = must(await page(from, from + PAGE - 1)) as unknown[];
+    rows.push(...got);
+    if (got.length < PAGE) return rows as NonNullable<R['data']>;
+  }
+}
+
 /** Length limits the database checks (check constraints by name), worded for the person writing. */
 const CHECK_MESSAGES: Record<string, string> = {
   replies_body_check: 'A reply can be up to 10,000 characters.',
@@ -647,17 +663,30 @@ export async function getThread(sb: DB, id: number, userId: string | null) {
   });
   const [threadRes, replies, myVote, saved, replyVotes, boards, joinedBoards, myPoll, wiki, lounge, related] = await Promise.all([
     threadP,
-    sb
-      .from('replies')
-      .select(
-        `id,thread_id,parent_id,body,score,created_at,edited_at,deleted_at,author:profiles!replies_author_id_fkey(${PERSON}),society:societies(${SOCIETY})`,
-      )
-      .eq('thread_id', id)
-      .order('created_at'),
+    // A long thread can pass the 1,000-row cap, so replies (and the member's votes on them) are paged.
+    allRows((from, to) =>
+      sb
+        .from('replies')
+        .select(
+          `id,thread_id,parent_id,body,score,created_at,edited_at,deleted_at,author:profiles!replies_author_id_fkey(${PERSON}),society:societies(${SOCIETY})`,
+        )
+        .eq('thread_id', id)
+        .order('created_at')
+        .order('id')
+        .range(from, to),
+    ),
     userId ? sb.from('thread_votes').select('value').eq('thread_id', id).eq('user_id', userId).maybeSingle() : null,
     userId ? sb.from('saves').select('thread_id').eq('thread_id', id).eq('user_id', userId).maybeSingle() : null,
     userId
-      ? sb.from('reply_votes').select('reply_id,value,replies!inner(thread_id)').eq('user_id', userId).eq('replies.thread_id', id)
+      ? allRows((from, to) =>
+          sb
+            .from('reply_votes')
+            .select('reply_id,value,replies!inner(thread_id)')
+            .eq('user_id', userId)
+            .eq('replies.thread_id', id)
+            .order('reply_id')
+            .range(from, to),
+        )
       : null,
     sb.from('boards').select('*'),
     userId ? sb.from('board_members').select('board_id').eq('user_id', userId) : null,
@@ -680,8 +709,8 @@ export async function getThread(sb: DB, id: number, userId: string | null) {
   const path = await boardAncestors(sb, thread.board.id, all);
   const board = all.find((b) => b.id === thread.board.id);
   if (!board) throw new Error(`Board ${thread.board.id} not found`);
-  const rv = new Map((replyVotes ? must(replyVotes) : []).map((r) => [r.reply_id, r.value]));
-  const flat = (must(replies) as unknown as Omit<ReplyNode, 'children' | 'myVote'>[]).map((r) => ({
+  const rv = new Map((replyVotes ?? []).map((r) => [r.reply_id, r.value]));
+  const flat = (replies as unknown as Omit<ReplyNode, 'children' | 'myVote'>[]).map((r) => ({
     ...withAuthor(r),
     children: [] as ReplyNode[],
     myVote: rv.get(r.id) ?? 0,
