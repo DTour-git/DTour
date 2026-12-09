@@ -623,9 +623,17 @@ function Poll({
   const pick = async (id: number) => {
     const u = requireMe();
     if (!u || id === sel) return;
+    const before = { opts, sel };
     setOpts(opts.map((o) => ({ ...o, votes: o.votes + (o.id === id ? 1 : 0) - (o.id === sel ? 1 : 0) })));
     setSel(id);
-    await votePoll(supabase, threadId, id, u.id);
+    try {
+      await votePoll(supabase, threadId, id, u.id);
+    } catch (e) {
+      // Show the poll as it really is, not with a vote that wasn't counted.
+      setOpts(before.opts);
+      setSel(before.sel);
+      Alert.alert('Could not save your vote', (e as Error).message);
+    }
   };
   return (
     <View style={{ gap: 8, marginBottom: 14 }}>

@@ -10,16 +10,24 @@ import { useShell } from '../shell/Shell';
 import { ReportDialog, linkBtn } from '../Manage';
 
 export function Useful({ articleId, count, mine }: { articleId: number; count: number; mine: boolean | null }) {
-  const { requireMe } = useShell();
+  const { requireMe, toast } = useShell();
   const [m, setM] = useState(mine);
   const [c, setC] = useState(count);
   const set = async (useful: boolean) => {
     const me = requireMe();
     if (!me) return;
     const next = m === useful ? null : useful;
+    const before = { m, c };
     setC(c + (next === true ? 1 : 0) - (m === true ? 1 : 0));
     setM(next);
-    await setWikiFeedback(supabaseBrowser(), articleId, me.id, next);
+    try {
+      await setWikiFeedback(supabaseBrowser(), articleId, me.id, next);
+    } catch (e) {
+      // Put the buttons back as they were, so they don't show feedback that wasn't saved.
+      setM(before.m);
+      setC(before.c);
+      toast((e as Error).message);
+    }
   };
   return (
     <>
@@ -134,15 +142,24 @@ export function EditForm({ articleId, body, slug }: { articleId: number; body: s
 }
 
 export function TalkForm({ articleId }: { articleId: number }) {
-  const { requireMe } = useShell();
+  const { requireMe, toast } = useShell();
   const router = useRouter();
   const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
   const post = async () => {
+    if (busy) return;
     const me = requireMe();
     if (!me || !body.trim()) return;
-    await postWikiTalk(supabaseBrowser(), articleId, me.id, body.trim());
-    setBody('');
-    router.refresh();
+    setBusy(true);
+    try {
+      await postWikiTalk(supabaseBrowser(), articleId, me.id, body.trim());
+      setBody('');
+      router.refresh();
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div style={{ display: 'flex', gap: 10, marginBottom: 26 }}>
@@ -156,7 +173,7 @@ export function TalkForm({ articleId }: { articleId: number }) {
         onKeyDown={(e) => e.key === 'Enter' && post()}
         style={{ height: 42 }}
       />
-      <button className="btn btn-primary" onClick={post}>
+      <button className="btn btn-primary" disabled={busy} onClick={post}>
         Post
       </button>
     </div>

@@ -266,10 +266,6 @@ export function handleStatusMessage(status: HandleStatus, raw: string): string |
       return null;
   }
 }
-export async function handleAvailable(sb: DB, handle: string, _myId?: string) {
-  const s = await handleStatus(sb, handle);
-  return s === 'available' || s === 'yours';
-}
 /** When this profile may change its handle again, or null if it can now. */
 export function nextHandleChange(p: { onboarded: boolean; handle_changed_at: string | null }): Date | null {
   if (!p.handle_changed_at) return null;

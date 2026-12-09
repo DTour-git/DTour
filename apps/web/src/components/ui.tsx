@@ -150,8 +150,8 @@ export function Halftone({
   return (
     <div className="halftone" style={{ height, display: 'flex', alignItems: 'flex-end', padding: src ? 0 : label ? 14 : 0, ...style }}>
       {/* Plain <img>: `.halftone > img` CSS fills the frame, and the local stack serves media from 127.0.0.1, which next/image refuses. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt={label ?? ''}

@@ -21,7 +21,7 @@ export type Block =
   | { t: 'math'; v: string }
   | { t: 'img'; src: string; alt: string };
 
-const INLINE = /(\\\$|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\$(?!\$|\s)(?:\\.|[^$\\\n])+?\$|\[[^[\]]+\]\([^)\s]+\))/g;
+const INLINE = /(\\\$|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\$(?!\$|\s)(?:\\.|[^$\\\n])+?\$|!\[[^[\]]*\]\([^)\s]+\)|\[[^[\]]+\]\([^)\s]+\))/g;
 
 export function inline(src: string): Inline[] {
   const out: Inline[] = [];
@@ -46,7 +46,11 @@ export function inline(src: string): Inline[] {
     else if (s.startsWith('`')) out.push({ t: 'code', v: s.slice(1, -1) });
     else if (s.startsWith('$')) out.push({ t: 'math', v: s.slice(1, -1) });
     else if (s === '\\$') out.push({ t: 'text', v: '$' });
-    else if (s.startsWith('[')) {
+    else if (s.startsWith('![')) {
+      // Images don't render inline (replies, chat, mid-paragraph): show them as a link to open, never a stray "!".
+      const mm = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(s);
+      if (mm) out.push({ t: 'link', v: mm[1].trim() ? `Image: ${mm[1].trim()}` : 'Image', href: mm[2] });
+    } else if (s.startsWith('[')) {
       const mm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(s);
       if (mm) out.push({ t: 'link', v: mm[1], href: mm[2] });
     } else out.push({ t: 'i', v: s.slice(1, -1) });
