@@ -91,3 +91,24 @@ test('leaving with unsaved writing asks first; a saved draft leaves freely', asy
   await page.getByPlaceholder(/Add context/).fill('More writing.');
   await expect.poll(asks).toBe(true);
 });
+
+test('clicking Save draft twice keeps one draft', async ({ page }) => {
+  const title = `${marker} twice`;
+  await signIn(page, 'e2e.student', '/new');
+  await page.getByLabel('Title', { exact: true }).fill(title);
+  // Hold the first save so the second click lands while it's in flight, as on a slow connection.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/rest/v1/drafts*', async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.continue();
+  });
+  const save = page.getByRole('button', { name: 'Save draft' });
+  await save.click();
+  await expect(save).toBeDisabled();
+  await save.click({ force: true });
+  release();
+  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await expect(save).toBeEnabled();
+  expect(await adminSelect('drafts', `user_id=eq.${STUDENT}&title=eq.${encodeURIComponent(title)}&select=id`)).toHaveLength(1);
+});

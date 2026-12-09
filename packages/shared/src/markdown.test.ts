@@ -82,6 +82,19 @@ describe('parse', () => {
     expect(parse('![a](https://x.example/1.png)', { allowImages: false, imageSrc: () => null })).toEqual([]);
   });
 
+  it('shows an image inside a line as a link, without a stray "!"', () => {
+    expect(inline('see ![map](https://x.example/a.png) here')).toEqual([
+      { t: 'text', v: 'see ' },
+      { t: 'link', v: 'Image: map', href: 'https://x.example/a.png' },
+      { t: 'text', v: ' here' },
+    ]);
+    expect(inline('![](https://x.example/a.png)')).toEqual([{ t: 'link', v: 'Image', href: 'https://x.example/a.png' }]);
+    expect(inline('wow! [docs](https://x.example)')).toEqual([
+      { t: 'text', v: 'wow! ' },
+      { t: 'link', v: 'docs', href: 'https://x.example' },
+    ]);
+  });
+
   it('keeps code fences verbatim', () => {
     expect(parse('```\nconst a = 1;\n```')).toEqual([{ t: 'code', v: 'const a = 1;' }]);
   });
@@ -153,8 +166,8 @@ describe('inlineLines', () => {
         { t: 'math', v: 'x' },
       ],
       [
-        { t: 'text', v: '- !' },
-        { t: 'link', v: 'x', href: 'https://e.x/p.gif' },
+        { t: 'text', v: '- ' },
+        { t: 'link', v: 'Image: x', href: 'https://e.x/p.gif' },
       ],
     ]);
   });

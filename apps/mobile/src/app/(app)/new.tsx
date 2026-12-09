@@ -32,7 +32,7 @@ import { useData } from '@/lib/useData';
 import { appRoute } from '@/lib/routes';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { IconBtn, Pill, PrimaryBtn, Screen } from '@/components/ui';
+import { IconBtn, LoadError, Pill, PrimaryBtn, Screen } from '@/components/ui';
 
 const TYPES = [
   ['thread', 'Thread'],
@@ -105,7 +105,11 @@ function Composer({ me }: { me: ProfileRow }) {
     poster?.uri,
   ]);
   const [clean, setClean] = useState(snapshot);
-  const { data } = useData(async () => {
+  const {
+    data,
+    error: loadError,
+    reload,
+  } = useData(async () => {
     const [boards, societies, editing, subjects, draft] = await Promise.all([
       boardPicker(supabase),
       myPostingSocieties(supabase, me.id),
@@ -444,6 +448,7 @@ function Composer({ me }: { me: ProfileRow }) {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
+          <LoadError error={loadError} onRetry={reload} />
           {editing && (
             <View style={{ marginTop: 14, gap: 10 }}>
               {!isMod && (

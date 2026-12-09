@@ -293,7 +293,11 @@ export function Composer({
     }
   };
 
+  // The first save creates the draft; a second click before its id is back would create another.
+  const [saving, setSaving] = useState(false);
   const save = async () => {
+    if (saving) return;
+    setSaving(true);
     try {
       setDraftId(
         await saveDraft(supabaseBrowser(), {
@@ -310,6 +314,8 @@ export function Composer({
       toast('Draft saved.');
     } catch (e) {
       toast((e as Error).message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -1027,7 +1033,7 @@ export function Composer({
               Notify me about replies
             </label>
           )}
-          <button className="btn btn-ghost" style={{ marginLeft: 'auto' }} onClick={save}>
+          <button className="btn btn-ghost" style={{ marginLeft: 'auto' }} disabled={saving || busy} onClick={save}>
             Save draft
           </button>
           <button className="btn btn-secondary" onClick={() => setPreview(!preview)}>

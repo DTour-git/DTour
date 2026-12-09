@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { IMAGE_MIME_TYPES, LIBRARY_MIME_TYPES, uploadImage, uploadLibraryItem, type DB } from '@dtour/shared';
+import { IMAGE_MIME_TYPES, jpegHasGps, LIBRARY_MIME_TYPES, uploadImage, uploadLibraryItem, type DB } from '@dtour/shared';
 import { cleanup, signIn, signInClient } from './helpers';
 
 const marker = `e2e-upload-${Date.now()}`;
@@ -128,6 +128,36 @@ test.describe('photos are shrunk before upload', () => {
     paths.media.push(url.split('/object/public/media/')[1]);
     return url;
   };
+
+  test('a small photo loses its GPS position; one without keeps every byte', async ({ page }) => {
+    await signIn(page, 'e2e.student', '/new');
+    const plain = Buffer.from(
+      await page.evaluate(() => {
+        const c = document.createElement('canvas');
+        c.width = 800;
+        c.height = 600;
+        const ctx = c.getContext('2d')!;
+        ctx.fillStyle = '#c33';
+        ctx.fillRect(0, 0, 800, 600);
+        return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+      }),
+      'base64',
+    );
+    // The same JPEG with an EXIF block whose IFD0 points at GPS data, as a phone camera writes it.
+    const tiff = Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x25, 0x88, 4, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0]);
+    const body = Buffer.concat([Buffer.from('Exif\0\0', 'binary'), tiff]);
+    const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, (body.length + 2) >> 8, (body.length + 2) & 0xff]), body]);
+    const tagged = Buffer.concat([plain.subarray(0, 2), app1, plain.subarray(2)]);
+    expect(jpegHasGps(tagged)).toBe(true);
+
+    const taggedUrl = await insert(page, `${marker}-gps.jpg`, 'image/jpeg', tagged);
+    const uploaded = new Uint8Array(await (await fetch(taggedUrl)).arrayBuffer());
+    expect(jpegHasGps(uploaded)).toBe(false);
+    expect(uploaded.length).toBeGreaterThan(1000); // still a real image
+
+    const plainUrl = await insert(page, `${marker}-plain.jpg`, 'image/jpeg', plain);
+    expect(Buffer.from(await (await fetch(plainUrl)).arrayBuffer()).equals(plain)).toBe(true);
+  });
 
   test('a large photo goes up at 1600 px, a small one unchanged', async ({ page }) => {
     await signIn(page, 'e2e.student', '/new');
