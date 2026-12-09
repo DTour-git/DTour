@@ -136,6 +136,20 @@ export function Composer({
   const [similar, setSimilar] = useState<{ title: string; sub: string; route: string }[]>([]);
   const [draftId, setDraftId] = useState<string | undefined>(initialDraft?.id);
   const [busy, setBusy] = useState(false);
+  // What the form held when it opened or was last saved as a draft; anything else is unsaved writing.
+  const snapshot = JSON.stringify([title.trim(), text.trim(), tags, pollOpts, team, ev, file?.name, cover?.name, poster?.name]);
+  const [clean, setClean] = useState(snapshot);
+  const dirty = snapshot !== clean;
+  useEffect(() => {
+    // Closing the tab or reloading asks first. Posting navigates inside the app, so it isn't caught.
+    if (!dirty || busy) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty, busy]);
   const asSociety = selectedSociety ?? (type === 'event' ? (societies[0] ?? null) : null);
   const board = boards.find((b) => b.id === boardId);
 
@@ -296,6 +310,7 @@ export function Composer({
           payload: { tags, pollOpts, pollDays, notifyReplies, team, ev, societyId: asSociety?.id ?? null },
         }),
       );
+      setClean(snapshot);
       toast('Draft saved.');
     } catch (e) {
       toast((e as Error).message);
