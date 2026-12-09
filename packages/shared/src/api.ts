@@ -116,8 +116,8 @@ export const THREAD_SELECT =
   `board:boards!inner(${BOARD}),author:profiles!threads_author_id_fkey(${PERSON}),society:societies(${SOCIETY})`;
 
 type Ok<R> = R extends { data: infer D; error: null } ? D : never;
-function must<R extends { data: unknown; error: { message: string } | null }>(r: R): Ok<R> {
-  if (r.error) throw new Error(r.error.message);
+function must<R extends { data: unknown; error: { message: string; code?: string } | null }>(r: R): Ok<R> {
+  if (r.error) throw new Error(dbErrorMessage(r.error));
   return r.data as Ok<R>;
 }
 
@@ -135,6 +135,31 @@ async function allRows<R extends { data: unknown[] | null; error: { message: str
     rows.push(...got);
     if (got.length < PAGE) return rows as NonNullable<R['data']>;
   }
+}
+
+/** Length limits the database checks (check constraints by name), worded for the person writing. */
+const CHECK_MESSAGES: Record<string, string> = {
+  replies_body_check: 'A reply can be up to 10,000 characters.',
+  threads_title_check: 'A title needs 3 to 140 characters.',
+  lounge_messages_body_check: 'A Lounge message can be up to 1,000 characters.',
+  wiki_talk_body_length: 'A talk post can be up to 2,000 characters.',
+  reports_details_check: 'Report details can be up to 500 characters.',
+  suspensions_reason_check: 'Give a reason of 3 to 500 characters.',
+  society_members_role_length: 'A role can be up to 40 characters.',
+};
+
+/**
+ * The message to show for a failed query. Postgres wording for a refused length check or a
+ * duplicate ("new row for relation … violates check constraint …") is replaced with a sentence a
+ * member can act on; everything else, including the database's own DT403/DT429 messages, is kept.
+ */
+export function dbErrorMessage(error: { message: string; code?: string }): string {
+  if (error.code === '23514') {
+    const name = /constraint "([^"]+)"/.exec(error.message)?.[1];
+    return (name && CHECK_MESSAGES[name]) ?? 'That doesn’t fit what DTour accepts here. Check its length and try again.';
+  }
+  if (error.code === '23505') return 'That already exists.';
+  return error.message;
 }
 
 /** True for the database's "Slow down a little — try again in …" error (SQLSTATE DT429, see the rate_limits migration). */

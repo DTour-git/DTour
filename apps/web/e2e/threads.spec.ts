@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { adminInsert, adminSelect, cleanup, signIn } from './helpers';
+import { postReply } from '@dtour/shared';
+import { adminInsert, adminSelect, cleanup, signIn, signInClient } from './helpers';
 
 // #10: the thread lifecycle: create, edit, delete, vote, save, accept an answer.
 // Everything these tests create starts with the marker and is removed in afterAll.
@@ -128,4 +129,13 @@ test('a thread with more than 1,000 replies shows every one', async ({ page }) =
   // Past PostgREST's 1,000-row cap: these were cut off before.
   await expect(page.getByText(`${prefix} reply 1001`, { exact: true })).toBeAttached();
   await expect(page.getByText(`${prefix} reply 1005`, { exact: true })).toBeAttached();
+});
+
+test('a reply over the length limit is refused in words, not Postgres', async () => {
+  const [thread] = await adminSelect<{ id: number }>('threads', 'select=id&order=id&limit=1');
+  const sb = await signInClient();
+  // Refused by the replies_body_check constraint, so nothing is written.
+  await expect(postReply(sb, { threadId: thread.id, userId: STUDENT, body: 'x'.repeat(10_001) })).rejects.toThrow(
+    'A reply can be up to 10,000 characters.',
+  );
 });
