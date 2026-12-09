@@ -184,6 +184,15 @@ export function uploadError(message: string): Error {
  */
 export const isNetworkError = (e: unknown) => e instanceof Error && /^(TypeError|FetchError|AbortError|TimeoutError): /.test(e.message);
 
+/**
+ * What to tell someone whose quick action (a vote, save, RSVP, heart) failed: a lost connection says
+ * so, and anything the database refused gives its own sentence (a suspension, a rate limit…).
+ */
+export function failedBecause(what: string, e: unknown): string {
+  if (isNetworkError(e) || !(e instanceof Error) || !e.message) return `Couldn’t ${what}. Check your connection and try again.`;
+  return `Couldn’t ${what}. ${e.message}`;
+}
+
 // ── Session & config ──────────────────────────────────────────────────────
 export interface Me {
   userId: string;

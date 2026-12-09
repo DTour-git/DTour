@@ -139,3 +139,19 @@ test('a reply over the length limit is refused in words, not Postgres', async ()
     'A reply can be up to 10,000 characters.',
   );
 });
+
+test('a vote that fails is undone and says why', async ({ page }) => {
+  await signIn(page, 'e2e.student', '/b/coe-sem-3/1');
+  await page.route('**/rest/v1/rpc/set_thread_vote*', (route) =>
+    route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'DT429', message: 'Slow down a little — try again in 3 minutes.' }),
+    }),
+  );
+  const up = page.getByRole('button', { name: 'Upvote' }).first();
+  const before = await up.getAttribute('aria-pressed');
+  await up.click();
+  await expect(page.getByText('Couldn’t save your vote. Slow down a little — try again in 3 minutes.')).toBeVisible();
+  await expect(up).toHaveAttribute('aria-pressed', before ?? 'false');
+});

@@ -13,6 +13,7 @@ import {
   libraryPath,
   n,
   postReply,
+  failedBecause,
   setSaved,
   sortReplies,
   voteReply,
@@ -82,15 +83,19 @@ export default function Thread() {
     try {
       const s = await voteThread(supabase, t.id, next as 0 | 1);
       setData((d) => d && { ...d, thread: { ...d.thread, score: s } });
-    } catch {
+    } catch (e) {
       reload();
+      Alert.alert(failedBecause('save your vote', e));
     }
   };
   const save = async () => {
     const u = requireMe('own');
     if (!u) return;
     setData({ ...data, saved: !data.saved });
-    await setSaved(supabase, t.id, u.id, !data.saved).catch(reload);
+    await setSaved(supabase, t.id, u.id, !data.saved).catch((e) => {
+      reload();
+      Alert.alert(failedBecause(data.saved ? 'remove it from saved' : 'save this', e));
+    });
   };
   const send = async () => {
     const u = requireMe();
@@ -465,9 +470,10 @@ function Reply({
     const nx = v === 1 ? 0 : 1;
     setS(s + nx - v);
     setV(nx);
-    voteReply(supabase, r.id, nx as 0 | 1).catch(() => {
+    voteReply(supabase, r.id, nx as 0 | 1).catch((e) => {
       setS(s);
       setV(v);
+      Alert.alert(failedBecause('save your vote', e));
     });
   };
   const head = (
