@@ -38,6 +38,7 @@ test('the sitemap lists public content, not pending or demo content', async ({ r
   expect(xml).toContain(`/wiki/${published}</loc>`);
   expect(xml).toContain('/library/subject/CO201</loc>');
   expect(xml).toContain('/b/coe-sem-3</loc>');
+  for (const section of ['/teams', '/kahan-chalein', '/societies']) expect(xml).toContain(`${section}</loc>`);
   expect(xml).toMatch(/\/b\/campus-buzz\/\d+<\/loc>/);
   expect(xml).not.toContain(pending);
   expect(xml).not.toContain('/b/coe-sem-3/1</loc>'); // demo thread

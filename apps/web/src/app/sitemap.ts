@@ -10,7 +10,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { boards, articles, subjects, threads } = await getSitemapEntries(await supabaseServer());
   const enc = encodeURIComponent;
   return [
-    ...['/', '/boards', '/wiki', '/library', '/societies'].map((path) => ({ url: SITE_URL + path })),
+    // The section pages. Not the Lounge: a live chat with no lasting content to index.
+    ...['/', '/boards', '/wiki', '/library', '/societies', '/teams', '/kahan-chalein'].map((path) => ({ url: SITE_URL + path })),
     ...boards.map((b) => ({ url: `${SITE_URL}/b/${enc(b.slug)}` })),
     ...articles.map((a) => ({ url: `${SITE_URL}/wiki/${enc(a.slug)}`, lastModified: a.updated_at })),
     ...subjects.map((s) => ({ url: `${SITE_URL}/library/subject/${enc(s.code)}` })),
