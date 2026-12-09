@@ -128,17 +128,22 @@ export function CmykNum({
   );
 }
 
-/** Striped halftone placeholder (or a real image) with the 3px dot screen. */
+/**
+ * Striped halftone placeholder (or a real image) with the 3px dot screen. Photos load lazily, as most
+ * sit below the fold in lists; pass `priority` for one the reader sees first (the homepage lead).
+ */
 export function Halftone({
   height,
   label,
   src: stored,
   style,
+  priority = false,
 }: {
   height: number;
   label?: string | null;
   src?: string | null;
   style?: CSSProperties;
+  priority?: boolean;
 }) {
   // Only DTour's own uploads are loaded; any other address would track every viewer (issue #43).
   const src = mediaImageUrl(stored, process.env.NEXT_PUBLIC_SUPABASE_URL);
@@ -146,7 +151,17 @@ export function Halftone({
     <div className="halftone" style={{ height, display: 'flex', alignItems: 'flex-end', padding: src ? 0 : label ? 14 : 0, ...style }}>
       {/* Plain <img>: `.halftone > img` CSS fills the frame, and the local stack serves media from 127.0.0.1, which next/image refuses. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {src ? <img src={src} alt={label ?? ''} /> : label ? <span className="placeholder-label">{label}</span> : null}
+      {src ? (
+        <img
+          src={src}
+          alt={label ?? ''}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={priority ? 'high' : undefined}
+        />
+      ) : label ? (
+        <span className="placeholder-label">{label}</span>
+      ) : null}
     </div>
   );
 }

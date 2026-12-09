@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminInsert, cleanup, signIn } from './helpers';
+import { adminInsert, cleanup, devAdmin, signIn } from './helpers';
 
 // #28: a place can be deleted by whoever added it, and the Today page's team
 // box never headlines a team whose deadline has passed.
@@ -45,4 +45,15 @@ test('the Today page skips teams whose deadline has passed', async ({ page }) =>
   await page.goto('/');
   await expect(page.getByText(soonTeam).first()).toBeVisible();
   await expect(page.getByText(pastTeam)).toHaveCount(0);
+});
+
+test('place photos load lazily, so a long list only fetches what comes into view', async ({ page }) => {
+  const name = `e2e place photo ${stamp}`;
+  const photo = `${devAdmin.url}/storage/v1/object/public/media/${STUDENT}/e2e-lazy-${stamp}.png`;
+  await page.route(photo, (route) => route.fulfill({ contentType: 'image/png', body: Buffer.alloc(0) }));
+  await adminInsert('places', { author_id: STUDENT, category: 'nearby', name, where_label: 'Near gate 1', image_path: photo, sort: 99 });
+  await page.goto('/kahan-chalein');
+  const img = page.locator(`img[src="${photo}"]`);
+  await expect(img).toHaveAttribute('loading', 'lazy');
+  await expect(img).toHaveAttribute('decoding', 'async');
 });
