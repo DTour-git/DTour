@@ -135,3 +135,18 @@ test('a message missed while the connection was down shows up once it reconnects
   await expect(message).toBeVisible({ timeout: 20_000 });
   expect(sockets.length).toBeGreaterThan(1); // it came back through a new connection
 });
+
+test('a room that fails to load says so, and try again loads it', async ({ page }) => {
+  let fail = true;
+  await page.route('**/rest/v1/lounge_messages?*', (route) =>
+    fail && route.request().method() === 'GET' ? route.abort() : route.continue(),
+  );
+  await page.goto('/lounge');
+  const alert = page.getByRole('alert').filter({ hasText: 'Couldn’t load this room' });
+  await expect(alert).toBeVisible();
+  await expect(page.getByText('Quiet in here. Say hi.')).toHaveCount(0);
+  fail = false;
+  await alert.getByRole('button', { name: 'try again' }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(page.getByText('koi canteen pe hai? chai pe chalo')).toBeVisible();
+});
