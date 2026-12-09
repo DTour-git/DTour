@@ -15,9 +15,12 @@ export function RecommendPlace() {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ category: 'nearby', name: '', where: '', price: '' });
   const [photo, setPhoto] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
   const save = async () => {
+    if (busy) return;
     const me = requireMe();
     if (!me || !f.name.trim()) return;
+    setBusy(true);
     try {
       const sb = supabaseBrowser();
       const imagePath = photo ? await uploadPhoto(sb, me.id, photo) : null;
@@ -34,6 +37,8 @@ export function RecommendPlace() {
       router.refresh();
     } catch (e) {
       toast((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -87,8 +92,8 @@ export function RecommendPlace() {
             <button className="btn btn-ghost" onClick={() => setOpen(false)}>
               Cancel
             </button>
-            <button className="btn btn-primary" onClick={save}>
-              Add
+            <button className="btn btn-primary" disabled={busy} onClick={save}>
+              {busy ? 'Adding…' : 'Add'}
             </button>
           </div>
         </Dialog>
