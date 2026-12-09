@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import {
@@ -85,6 +85,26 @@ function Composer({ me }: { me: ProfileRow }) {
   const [sim, setSim] = useState<{ title: string; sub: string; route: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState('');
+  // What the form held when it opened, finished loading a draft or guide, or was last saved as a
+  // draft; anything else is unsaved writing, and leaving asks first.
+  const snapshot = JSON.stringify([
+    title.trim(),
+    body.trim(),
+    summary.trim(),
+    opts,
+    tags,
+    eventName,
+    roles,
+    deadline,
+    when,
+    where,
+    starts,
+    applyUrl,
+    file?.uri,
+    cover?.uri,
+    poster?.uri,
+  ]);
+  const [clean, setClean] = useState(snapshot);
   const {
     data,
     error: loadError,
@@ -128,6 +148,34 @@ function Composer({ me }: { me: ProfileRow }) {
     return { boards, societies: societies as SocietyLite[], editing, subjects, draft };
   });
   const editing = data?.editing ?? null;
+  // A restored draft or the guide being edited is the starting point, not unsaved writing.
+  // The loader fills the form before `data` arrives, so this render already shows it.
+  const restored = !!(data?.draft || data?.editing);
+  const [baselined, setBaselined] = useState(false);
+  if (restored && !baselined) {
+    setBaselined(true);
+    setClean(snapshot);
+  }
+  // While posting, `busy` stays on through the navigation away, so a finished post leaves freely.
+  usePreventRemove(snapshot !== clean && !busy, ({ repeat }) => {
+    const discard = () => {
+      setClean(snapshot);
+      repeat();
+    };
+    // Alert.alert does nothing on the web build.
+    if (Platform.OS === 'web') {
+      if (window.confirm('Discard this post? What you’ve written here isn’t saved.')) discard();
+      return;
+    }
+    Alert.alert('Discard this post?', 'What you’ve written here isn’t saved.', [
+      { text: 'Keep writing', style: 'cancel' },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: discard,
+      },
+    ]);
+  });
   const isMod = me.role === 'moderator' || me.role === 'admin';
 
   // Opening the picker can fail too (no photo permission), so report that like a failed upload.
@@ -200,6 +248,7 @@ function Composer({ me }: { me: ProfileRow }) {
         },
       });
       setDraftId(id);
+      setClean(snapshot);
       Alert.alert('Draft saved', 'Find it on your profile to continue editing.');
     } catch (error) {
       Alert.alert('Could not save draft', (error as Error).message);
