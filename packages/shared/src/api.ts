@@ -138,7 +138,7 @@ async function allRows<R extends { data: unknown[] | null; error: { message: str
 }
 
 /** Length limits the database checks (check constraints by name), worded for the person writing. */
-const CHECK_MESSAGES: Record<string, string> = {
+export const CHECK_MESSAGES: Record<string, string> = {
   replies_body_check: 'A reply can be up to 10,000 characters.',
   threads_title_check: 'A title needs 3 to 140 characters.',
   lounge_messages_body_check: 'A Lounge message can be up to 1,000 characters.',
