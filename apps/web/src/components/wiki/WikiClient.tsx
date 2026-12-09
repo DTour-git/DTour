@@ -134,15 +134,24 @@ export function EditForm({ articleId, body, slug }: { articleId: number; body: s
 }
 
 export function TalkForm({ articleId }: { articleId: number }) {
-  const { requireMe } = useShell();
+  const { requireMe, toast } = useShell();
   const router = useRouter();
   const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
   const post = async () => {
+    if (busy) return;
     const me = requireMe();
     if (!me || !body.trim()) return;
-    await postWikiTalk(supabaseBrowser(), articleId, me.id, body.trim());
-    setBody('');
-    router.refresh();
+    setBusy(true);
+    try {
+      await postWikiTalk(supabaseBrowser(), articleId, me.id, body.trim());
+      setBody('');
+      router.refresh();
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div style={{ display: 'flex', gap: 10, marginBottom: 26 }}>
@@ -156,7 +165,7 @@ export function TalkForm({ articleId }: { articleId: number }) {
         onKeyDown={(e) => e.key === 'Enter' && post()}
         style={{ height: 42 }}
       />
-      <button className="btn btn-primary" onClick={post}>
+      <button className="btn btn-primary" disabled={busy} onClick={post}>
         Post
       </button>
     </div>

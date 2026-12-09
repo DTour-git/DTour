@@ -37,3 +37,21 @@ test("someone else's talk post can be reported, not deleted", async ({ page }) =
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+test('a talk post that fails says so and keeps the text', async ({ page }) => {
+  await signIn(page, 'e2e.student', GUIDE);
+  await page.route('**/rest/v1/wiki_talk*', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 'DT429', message: 'Slow down a little — try again in 3 minutes.' }),
+        })
+      : route.continue(),
+  );
+  const input = page.getByPlaceholder('Start a discussion about this guide…');
+  await input.fill(`${marker} refused`);
+  await page.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(page.getByText('Slow down a little — try again in 3 minutes.')).toBeVisible();
+  await expect(input).toHaveValue(`${marker} refused`);
+});
