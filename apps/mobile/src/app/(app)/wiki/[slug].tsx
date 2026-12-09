@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { colors, getArticle, headings, n, parse, setWikiFeedback } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
@@ -17,7 +17,7 @@ export default function Article() {
   const router = useRouter();
   const me = useMe();
   const requireMe = useRequireMe();
-  const { data, setData, error, reload, loaded } = useData(() => getArticle(supabase, slug, me?.id ?? null), [slug]);
+  const { data, setData, error, reload, loaded, refreshing, refresh } = useData(() => getArticle(supabase, slug, me?.id ?? null), [slug]);
   const [tocOpen, setTocOpen] = useState(false);
   const scroll = useRef<{ scrollTo: (o: { y: number }) => void } | null>(null);
   const offsets = useRef<Record<string, number>>({});
@@ -64,7 +64,11 @@ export default function Article() {
         }
       />
       <LoadError error={error} onRetry={reload} />
-      <ScrollView ref={scroll as never} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
+      <ScrollView
+        ref={scroll as never}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+      >
         <T size={32} w={600} lh={1.05} ls={-0.025} style={{ marginTop: 6 }}>
           {a.title}
         </T>

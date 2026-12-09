@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Linking, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { colors, compact, daysUntil, downloadItem, fileSize, getSubject, n } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
@@ -24,7 +24,7 @@ export default function SubjectFiles() {
   const [f, setF] = useState<(typeof FILTERS)[number]>('All');
   const [uploading, setUploading] = useState(false);
   const requireMe = useRequireMe();
-  const { data, reload, error, loaded } = useData(() => getSubject(supabase, code), [code]);
+  const { data, reload, error, loaded, refreshing, refresh } = useData(() => getSubject(supabase, code), [code]);
   if (!data)
     return (
       <Screen>
@@ -119,7 +119,10 @@ export default function SubjectFiles() {
         right={<IconBtn name="bookmark-simple" label="Save" disabled />}
       />
       <LoadError error={error} onRetry={reload} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 110 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+      >
         <View style={{ paddingHorizontal: 20 }}>
           <T size={28} w={600} lh={1.1} style={{ marginTop: 6 }}>
             {s.name}
