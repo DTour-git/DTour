@@ -15,6 +15,7 @@ import {
   votePoll,
   n,
   type ReplyNode,
+  failedBecause,
 } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from '../Icon';
@@ -37,10 +38,10 @@ export function VoteRail({ threadId, score, myVote, saved }: { threadId: number;
     setV(next);
     try {
       setS(await voteThread(supabaseBrowser(), threadId, next as -1 | 0 | 1));
-    } catch {
+    } catch (e) {
       setS(s);
       setV(v);
-      toast('Vote failed.');
+      toast(failedBecause('save your vote', e));
     }
   };
   const save = async () => {
@@ -50,8 +51,9 @@ export function VoteRail({ threadId, score, myVote, saved }: { threadId: number;
     try {
       await setSaved(supabaseBrowser(), threadId, me.id, !isSaved);
       toast(!isSaved ? 'Saved to your profile.' : 'Removed from saved.');
-    } catch {
+    } catch (e) {
       setIsSaved(isSaved);
+      toast(failedBecause(isSaved ? 'remove it from saved' : 'save this', e));
     }
   };
   const share = async () => {
@@ -232,9 +234,10 @@ export function ReplyItem({
     setV(next);
     try {
       setS(await voteReply(supabaseBrowser(), r.id, next as 0 | 1));
-    } catch {
+    } catch (e) {
       setS(s);
       setV(v);
+      toast(failedBecause('save your vote', e));
     }
   };
   const accept = async () => {
@@ -472,10 +475,10 @@ export function PollBox({
     setSel(id);
     try {
       await votePoll(supabaseBrowser(), threadId, id, me.id);
-    } catch {
+    } catch (e) {
       setOpts(prev.opts);
       setSel(prev.sel);
-      toast('Vote failed.');
+      toast(failedBecause('save your vote', e));
     }
   };
   return (

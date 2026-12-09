@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { isRateLimited, n, toggleHeart, toggleRsvp, toggleTeamRequest } from '@dtour/shared';
+import { isRateLimited, n, toggleHeart, toggleRsvp, toggleTeamRequest, failedBecause } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from './Icon';
 import { useShell } from './shell/Shell';
@@ -31,10 +31,10 @@ export function Rsvp({
     setC(c + (g ? -1 : 1));
     try {
       await toggleRsvp(supabaseBrowser(), postId);
-    } catch {
+    } catch (e) {
       setG(g);
       setC(c);
-      toast('Could not RSVP.');
+      toast(failedBecause(g ? 'cancel your RSVP' : 'RSVP', e));
     }
   };
   return (
@@ -81,7 +81,7 @@ export function AskToJoin({ teamId, requested, primary }: { teamId: number; requ
 }
 
 export function Heart({ placeId, hearted, count, size = 16 }: { placeId: number; hearted: boolean; count: number; size?: number }) {
-  const { requireMe } = useShell();
+  const { requireMe, toast } = useShell();
   const [h, setH] = useState(hearted);
   const [c, setC] = useState(count);
   const toggle = async () => {
@@ -90,9 +90,10 @@ export function Heart({ placeId, hearted, count, size = 16 }: { placeId: number;
     setC(c + (h ? -1 : 1));
     try {
       await toggleHeart(supabaseBrowser(), placeId);
-    } catch {
+    } catch (e) {
       setH(h);
       setC(c);
+      toast(failedBecause('save your heart', e));
     }
   };
   return (

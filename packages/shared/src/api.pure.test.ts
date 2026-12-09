@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   dbErrorMessage,
+  failedBecause,
   getSitemapEntries,
   threadBoardSlug,
   deleteDraft,
@@ -353,5 +354,19 @@ describe('dbErrorMessage', () => {
       'Slow down a little — try again in 3 minutes.',
     );
     expect(dbErrorMessage({ message: 'Failed to fetch' })).toBe('Failed to fetch');
+  });
+});
+
+describe('failedBecause', () => {
+  it('says to check the connection when the request never arrived', () => {
+    expect(failedBecause('save your vote', new Error('TypeError: Failed to fetch'))).toBe(
+      'Couldn’t save your vote. Check your connection and try again.',
+    );
+    expect(failedBecause('RSVP', 'weird')).toBe('Couldn’t RSVP. Check your connection and try again.');
+  });
+  it("gives the database's reason otherwise", () => {
+    expect(failedBecause('save your vote', new Error('Slow down a little — try again in 3 minutes.'))).toBe(
+      'Couldn’t save your vote. Slow down a little — try again in 3 minutes.',
+    );
   });
 });
