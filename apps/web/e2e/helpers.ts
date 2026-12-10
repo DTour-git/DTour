@@ -10,9 +10,12 @@ function devEnv() {
   const env: Record<string, string> = {};
   const file = join(__dirname, '../../../.env.dev');
   if (existsSync(file)) {
-    for (const line of readFileSync(file, 'utf8').split('\n')) {
-      const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
-      if (m && !line.trim().startsWith('#')) env[m[1]] = m[2];
+    // The same parsing as parseEnv() in scripts/dev-env.mjs: CRLF, quotes, `export `, trailing comments.
+    for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+      const m = /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+      if (!m) continue;
+      const q = /^(["'])(.*)\1$/.exec(m[2]);
+      env[m[1]] = q ? q[2] : m[2].replace(/\s+#.*$/, '');
     }
   }
   for (const k of ['DEV_SUPABASE_URL', 'DEV_SUPABASE_PUBLISHABLE_KEY', 'DEV_SUPABASE_SECRET_KEY']) {
