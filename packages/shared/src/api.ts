@@ -534,6 +534,8 @@ export async function markBoardsSeen(sb: DB, userId: string) {
 }
 
 export const PAGE_SIZE = 40;
+/** The most threads a board's list shows ("Load more" stops there; older threads are found by search). */
+export const FEED_MAX = 400;
 /** Pass `userId` to also learn whether they joined the board (`joined`), in the same round as the threads. */
 export async function getBoard(sb: DB, slug: string, tab: FeedTab = 'hot', limit = PAGE_SIZE, userId: string | null = null) {
   // All boards and categories are small tables: load them together, then pick this board out.

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { PAGE_SIZE, compact, n, type FeedTab, type Tone } from '@dtour/shared';
+import { FEED_MAX, PAGE_SIZE, compact, n, type FeedTab, type Tone } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { boardPage } from '@/lib/page-data';
 import { NOT_FOUND } from '@/lib/seo';
@@ -21,7 +21,7 @@ type Search = { tab?: string; n?: string };
 
 /** The feed tab and how many threads to show, from the query string. */
 function feed({ tab: raw, n: rawN }: Search) {
-  const limit = Math.min(Math.max(Number(rawN) || PAGE_SIZE, PAGE_SIZE), 400);
+  const limit = Math.min(Math.max(Number(rawN) || PAGE_SIZE, PAGE_SIZE), FEED_MAX);
   const tab = (TABS.find(([k]) => k === raw)?.[0] ?? 'hot') as FeedTab;
   return { tab, limit };
 }
@@ -112,7 +112,7 @@ export default async function BoardPage({ params, searchParams }: { params: Prom
             {d.threads.map((th) => (
               <ThreadRow key={th.id} t={th} showBoard={th.board.id !== d.board.id} />
             ))}
-            {d.hasMore && (
+            {d.hasMore && limit < FEED_MAX && (
               <Link
                 href={`/b/${slug}?${tab !== 'hot' ? `tab=${tab}&` : ''}n=${limit + PAGE_SIZE}`}
                 scroll={false}
@@ -121,6 +121,12 @@ export default async function BoardPage({ params, searchParams }: { params: Prom
               >
                 Load more threads
               </Link>
+            )}
+            {/* The list stops at FEED_MAX: a link past it would load the same page again. */}
+            {d.hasMore && limit >= FEED_MAX && (
+              <div style={{ padding: '24px 0 0', textAlign: 'center', color: 'var(--color-neutral-700)', fontStyle: 'italic' }}>
+                That’s as far back as this list goes. Search to find older threads.
+              </div>
             )}
             {!d.threads.length && (
               <div style={{ padding: '30px 0', color: 'var(--color-neutral-700)', fontStyle: 'italic' }}>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { PAGE_SIZE, ago, atHandle, colors, getBoard, n, type FeedTab } from '@dtour/shared';
+import { FEED_MAX, PAGE_SIZE, ago, atHandle, colors, getBoard, n, type FeedTab } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { useData } from '@/lib/useData';
 import { countLabel } from '@/lib/a11y';
@@ -99,8 +99,19 @@ export default function Board() {
             </View>
           </Pressable>
         ))}
-        {data?.hasMore && (
-          <PrimaryBtn label="Load more threads" secondary onPress={() => setLimit(limit + PAGE_SIZE)} style={{ marginTop: 18 }} />
+        {data?.hasMore && limit < FEED_MAX && (
+          <PrimaryBtn
+            label="Load more threads"
+            secondary
+            onPress={() => setLimit(Math.min(limit + PAGE_SIZE, FEED_MAX))}
+            style={{ marginTop: 18 }}
+          />
+        )}
+        {/* The list stops at FEED_MAX, as on the website; older threads are found by search. */}
+        {data?.hasMore && limit >= FEED_MAX && (
+          <T size={14} i color={colors.neutral700} style={{ marginTop: 18, textAlign: 'center' }}>
+            That’s as far back as this list goes. Search to find older threads.
+          </T>
         )}
         {data && !data.threads.length && (
           <T size={15} i color={colors.neutral700} style={{ paddingVertical: 20 }}>
