@@ -1647,6 +1647,9 @@ export async function uploadLibraryItem(
   if (!contentType || contentType === 'application/octet-stream') contentType = LIBRARY_FILE_MIMES[ext] ?? '';
   if (contentType === 'application/x-zip-compressed') contentType = 'application/zip';
   if (!LIBRARY_MIME_TYPES.includes(contentType)) throw new Error('Choose a PDF, PPT/PPTX, DOC/DOCX, ZIP, PNG or JPEG file.');
+  // The library bucket's own limit; checked here so a big file isn't sent only to be refused with a 413.
+  if (Math.max(i.size, i.file instanceof ArrayBuffer ? i.file.byteLength : i.file.size) > 50 * 1048576)
+    throw new Error('Files can be up to 50 MB.');
   const path = `${i.userId}/${i.subjectCode}/${Date.now()}-${i.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
   const up = await sb.storage.from('library').upload(path, i.file, { contentType, upsert: false });
   if (up.error) throw uploadError(up.error.message);
