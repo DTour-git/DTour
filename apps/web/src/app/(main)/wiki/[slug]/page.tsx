@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { agoLong, atHandle, flair, headings, mediaImageUrl, parse } from '@dtour/shared';
+import { agoLong, atHandle, flair, headings, mediaImageUrl, parse, monthYear } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { articlePage } from '@/lib/page-data';
 import { NOINDEX, NOT_FOUND, OPEN_GRAPH, preview } from '@/lib/seo';
@@ -47,7 +47,7 @@ export default async function ArticlePage({
   const pendingEdits = me ? d.pendingEdits : [];
   const toc = headings(parse(a.body));
   const others = Math.max(0, a.editor_count - 2);
-  const checked = a.checked_at ? new Date(a.checked_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : null;
+  const checked = a.checked_at ? monthYear(a.checked_at) : null;
   const label = { read: 'Read', edit: 'Edit', history: 'History', talk: `Talk · ${a.talk_count}` };
 
   // For search engines, on the guide itself (not its edit, history or talk tabs), once it's published.

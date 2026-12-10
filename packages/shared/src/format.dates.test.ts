@@ -12,6 +12,7 @@ import {
   longDate,
   mobileDate,
   monthShort,
+  monthYear,
   postKindTone,
   shortDate,
   timelineTime,
@@ -129,5 +130,14 @@ describe('society post kinds', () => {
     expect(postKindTone('recruiting')).toBe('accent2');
     expect(postKindTone('workshop')).toBe('accent');
     expect(postKindTone('talk')).toBe('accent');
+  });
+});
+
+describe('monthYear', () => {
+  it('reads the month in IST, not UTC', () => {
+    // 20:00 UTC on 30 Sep is 1:30 am on 1 Oct in India.
+    expect(monthYear('2026-09-30T20:00:00Z')).toBe('Oct 2026');
+    expect(monthYear('2026-12-31T19:00:00Z')).toBe('Jan 2027');
+    expect(monthYear(new Date('2026-03-15T06:00:00Z'))).toBe('Mar 2026');
   });
 });

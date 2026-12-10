@@ -57,6 +57,12 @@ export function shortDate(iso: string | Date): string {
   return `${p.day} ${p.month.slice(0, 3)}`;
 }
 
+/** "Oct 2026": when a member joined, or a guide was last checked. */
+export function monthYear(iso: string | Date): string {
+  const p = parts(new Date(iso));
+  return `${p.month.slice(0, 3)} ${p.year}`;
+}
+
 /** "2:05 pm", or "7 pm" on the hour. */
 export function clock(iso: string | Date, dropZeroMinutes = true): string {
   const p = parts(new Date(iso));

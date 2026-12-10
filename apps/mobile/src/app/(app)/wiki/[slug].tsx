@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { colors, getArticle, headings, n, parse, setWikiFeedback } from '@dtour/shared';
+import { colors, getArticle, headings, n, parse, setWikiFeedback, monthYear } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { shareMessage } from '@/lib/share';
 import { useMe, useRequireMe } from '@/lib/auth';
@@ -94,7 +94,7 @@ export default function Article() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
             <Icon name="shield-check" size={16} color={colors.accent} />
             <T size={12.5} color={colors.accent800}>
-              Checked by a senior · {new Date(a.checked_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
+              Checked by a senior · {monthYear(a.checked_at)}
             </T>
           </View>
         )}

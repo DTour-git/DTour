@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getWikiIndex, n, type Tone } from '@dtour/shared';
+import { getWikiIndex, n, type Tone, monthYear } from '@dtour/shared';
 import { currentSession } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { Halftone, SectionRule, pad2 } from '@/components/ui';
@@ -87,7 +87,7 @@ export default async function WikiIndex({ searchParams }: { searchParams: Promis
                 {d.mostRead.checked_at && (
                   <>
                     <Icon name="shield-check" size={15} color="var(--color-accent)" />
-                    Checked {new Date(d.mostRead.checked_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })} ·{' '}
+                    Checked {monthYear(d.mostRead.checked_at)} ·{' '}
                   </>
                 )}
                 {d.mostRead.editor_count} editors · {d.mostRead.read_minutes} min
