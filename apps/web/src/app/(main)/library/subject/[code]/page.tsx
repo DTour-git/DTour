@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { compact, daysUntil, fileSize, n } from '@dtour/shared';
 import { subjectPage } from '@/lib/page-data';
-import { NOT_FOUND } from '@/lib/seo';
+import { NOT_FOUND, canonical } from '@/lib/seo';
 import { Tag } from '@/components/ui';
 import { SubjectFiles, UploadButton } from '@/components/library/LibraryClient';
 import { threadHref } from '@/lib/routes';
@@ -15,6 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   return {
     title: `${s.code} ${s.name} · Library`,
     description: `${s.name} (${s.code}), ${d.branch.name} semester ${s.semester}: notes, PYQs and lab files from DTU students.`,
+    ...canonical(`/library/subject/${encodeURIComponent(s.code)}`),
   };
 }
 

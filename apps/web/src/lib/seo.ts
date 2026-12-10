@@ -21,3 +21,10 @@ export function preview(md: string, max = 160): string | undefined {
 
 /** Title for a dynamic page whose content is missing (or hidden from this visitor): the page itself 404s. */
 export const NOT_FOUND = { title: 'Page not found' } as const;
+
+/**
+ * The page's one address for search engines (resolved against metadataBase), so its ?tab=, ?sort= and
+ * ?n= variants, and any address that redirects to it, count as one page. Detail pages pass the stored
+ * slug, not the URL's.
+ */
+export const canonical = (path: string) => ({ alternates: { canonical: path } });

@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { agoLong, libraryPath, n, sortReplies, monthYear } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { threadPage } from '@/lib/page-data';
-import { NOINDEX, NOT_FOUND, preview } from '@/lib/seo';
+import { NOINDEX, NOT_FOUND, preview, canonical } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
 import { Avatar, AuthorName, FlairTag, H6, Seal, Tag } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
@@ -25,7 +25,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const d = threadId == null ? null : await threadPage(threadId);
   if (!d) return NOT_FOUND;
   const t = d.thread;
-  return { title: `${t.title} · ${d.board.name}`, description: preview(t.standfirst || t.body), ...(d.isDemo && NOINDEX) };
+  return {
+    title: `${t.title} · ${d.board.name}`,
+    description: preview(t.standfirst || t.body),
+    ...canonical(`/b/${d.board.slug}/${t.id}`),
+    ...(d.isDemo && NOINDEX),
+  };
 }
 
 export default async function ThreadPage({

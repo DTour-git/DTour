@@ -3,8 +3,10 @@ import { getWikiIndex, n, type Tone, monthYear } from '@dtour/shared';
 import { currentSession } from '@/lib/supabase-server';
 import { Icon } from '@/components/Icon';
 import { Halftone, SectionRule, pad2 } from '@/components/ui';
+import { canonical } from '@/lib/seo';
 
 export const metadata = {
+  ...canonical('/wiki'),
   title: 'The Wiki',
   description: 'Guides to grades, placements, roadmaps and campus life, written and kept current by DTU students.',
 };

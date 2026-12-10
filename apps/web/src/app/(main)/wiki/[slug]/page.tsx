@@ -4,7 +4,7 @@ import { agoLong, atHandle, flair, headings, mediaImageUrl, parse, monthYear } f
 import { currentUser } from '@/lib/supabase-server';
 import { articlePage } from '@/lib/page-data';
 import { canonicalSegment, withQuery } from '@/lib/routes';
-import { NOINDEX, NOT_FOUND, OPEN_GRAPH, preview } from '@/lib/seo';
+import { NOINDEX, NOT_FOUND, OPEN_GRAPH, preview, canonical } from '@/lib/seo';
 import { articleJsonLd, jsonLdScript } from '@/lib/structured-data';
 import { Icon } from '@/components/Icon';
 import { Avatar, H6 } from '@/components/ui';
@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `${data.title} · The Wiki`,
     description: data.dek || preview(data.body),
     openGraph: { ...OPEN_GRAPH, images: [image] },
+    ...canonical(`/wiki/${encodeURIComponent(data.slug)}`),
     ...((data.is_demo || data.status !== 'published') && NOINDEX),
   };
 }

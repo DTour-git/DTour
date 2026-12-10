@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { compact, daysUntil, n } from '@dtour/shared';
 import { libraryPage } from '@/lib/page-data';
-import { NOT_FOUND } from '@/lib/seo';
+import { NOT_FOUND, canonical } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
 import { H6, Tag } from '@/components/ui';
 import { SubjectSearch, UploadButton } from '@/components/library/LibraryClient';
@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   return {
     title: `${branch} · Sem ${sem} · Library`,
     description: `Notes, PYQs and lab files for ${name}, semester ${sem}${count ? `: ${count} subject${count === 1 ? '' : 's'}` : ''}, from DTU students.`,
+    ...canonical(`/library/${encodeURIComponent(known.code)}/${sem}`),
   };
 }
 const SEMS: [string, number][] = [

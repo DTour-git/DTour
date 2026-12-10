@@ -8,8 +8,10 @@ import { Avatar, CmykNum, Tag, TONE_CSS, pad2 } from '@/components/ui';
 import { OnlineCount } from '@/components/shell/Shell';
 import { WhosOnline } from '@/components/WhosOnline';
 import { boardHref, threadHref } from '@/lib/routes';
+import { canonical } from '@/lib/seo';
 
 export const metadata = {
+  ...canonical('/boards'),
   title: 'The Boards',
   description: 'Discussion boards for DTU students, from campus life and padhai to careers, culture and everything outside.',
 };
