@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { adminSelect, devAdmin, signIn } from './helpers';
+import { FEED_MAX, PAGE_SIZE } from '@dtour/shared';
+import { adminInsert, adminSelect, cleanup, devAdmin, signIn } from './helpers';
 
 const STUDENT = '00000000-0000-4000-8000-00000000e2e1';
 
@@ -27,4 +28,28 @@ test('the Boards index shows what is new since the last visit, then records the 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'The Boards', level: 1 })).toBeVisible();
   await expect(page.getByText(/^\d+ new$/)).toHaveCount(0);
+});
+
+test('a board with more threads than the list shows stops offering Load more at the end', async ({ page }) => {
+  const marker = `e2e feed cap ${Date.now()}`;
+  const [board] = await adminSelect<{ id: string }>('boards', 'slug=eq.coe-sem-3&select=id');
+  await adminInsert(
+    'threads',
+    Array.from({ length: FEED_MAX + 1 }, (_, i) => ({
+      board_id: board.id,
+      author_id: '00000000-0000-4000-8000-00000000e2e1',
+      title: `${marker} ${i}`,
+      is_demo: false,
+    })),
+  );
+  try {
+    await page.goto(`/b/coe-sem-3?tab=new&n=${FEED_MAX - PAGE_SIZE}`);
+    await expect(page.getByRole('link', { name: 'Load more threads' })).toBeVisible();
+    // At the cap, a link would load the same 400 again: the page says where the list ends instead.
+    await page.goto(`/b/coe-sem-3?tab=new&n=${FEED_MAX}`);
+    await expect(page.getByText('That’s as far back as this list goes.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Load more threads' })).toHaveCount(0);
+  } finally {
+    await cleanup('threads', `title=like.${encodeURIComponent(`${marker}*`)}`);
+  }
 });
