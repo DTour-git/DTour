@@ -195,3 +195,22 @@ test("the notification bell shows another account's reply", async ({ page }) => 
   await page.getByRole('button', { name: /Notifications \(\d+ unread\)/ }).click();
   await expect(page.getByRole('dialog', { name: 'Notifications' }).getByText(reply)).toBeVisible();
 });
+
+test('the notification bell says when it could not load, and tries again', async ({ page }) => {
+  await signIn(page, 'e2e.student', '/boards');
+  // Fail the list (a GET) until "try again"; the unread count is a HEAD request and is left alone.
+  let offline = true;
+  const isList = (u: URL) => u.pathname.endsWith('/rest/v1/notifications') && !!u.searchParams.get('select')?.startsWith('id,kind');
+  await page.route(isList, (route) =>
+    offline && route.request().method() === 'GET' ? route.abort('internetdisconnected') : route.fallback(),
+  );
+  await page.getByRole('button', { name: /^Notifications/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Notifications' });
+  await expect(panel.getByRole('alert')).toContainText('Couldn’t load your notifications');
+  await expect(panel.getByText('Loading…')).toHaveCount(0);
+
+  offline = false;
+  await panel.getByRole('button', { name: 'try again' }).click();
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+  await expect(panel.getByText(/Nothing yet|@/).first()).toBeVisible();
+});
