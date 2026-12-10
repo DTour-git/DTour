@@ -1,6 +1,7 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  searchSubjects,
   openRoom,
   unreadNotificationCount,
   mediaPaths,
@@ -413,5 +414,28 @@ describe('openRoom', () => {
   it('trusts the request until the rooms have loaded', () => {
     expect(openRoom(null, 'hostel')).toBe('hostel');
     expect(openRoom([], 'hostel')).toBe('hostel');
+  });
+});
+
+describe('searchSubjects', () => {
+  const capture = () => {
+    const seen: string[] = [];
+    const q = { select: () => q, or: (f: string) => (seen.push(f), q), order: () => q, limit: async () => ({ data: [], error: null }) };
+    return { sb: { from: () => q } as unknown as DB, seen };
+  };
+  it('searches codes and names for what was typed', async () => {
+    const { sb, seen } = capture();
+    await searchSubjects(sb, ' CO201 ');
+    expect(seen).toEqual(['code.ilike.%CO201%,name.ilike.%CO201%']);
+  });
+  it('drops wildcards and filter syntax, so "_" or "*" no longer match everything', async () => {
+    const { sb, seen } = capture();
+    await searchSubjects(sb, 'Data_Str*uc(tures),"x"');
+    expect(seen).toEqual(['code.ilike.%DataStructuresx%,name.ilike.%DataStructuresx%']);
+  });
+  it('asks nothing when only symbols were typed', async () => {
+    const { sb, seen } = capture();
+    expect(await searchSubjects(sb, '_%*')).toEqual([]);
+    expect(seen).toEqual([]);
   });
 });
