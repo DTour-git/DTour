@@ -66,7 +66,7 @@ export default function Societies() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       >
-        {me && <MySocieties myId={me.id} />}
+        {me && <MySocieties myId={me.id} showError={!error} />}
         {data?.posts.map((p) => {
           const going = data.myRsvps.has(p.id);
           const kick = `${POST_KIND_LABEL[p.kind]} · ${p.when_label}${p.where_label && p.kind !== 'event' ? ` · ${p.where_label}` : ''}`;

@@ -14,7 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
 import { T } from './T';
-import { Avatar, PrimaryBtn, Seal, rowRule } from './ui';
+import { Avatar, LoadError, PrimaryBtn, Seal, rowRule } from './ui';
 
 const input = {
   height: 40,
@@ -27,11 +27,14 @@ const input = {
 } as const;
 
 /** Societies I belong to (#62): anyone can leave; leads manage members. Not in the design; same surface box as the profile. */
-export function MySocieties({ myId }: { myId: string }) {
-  const { data, reload } = useData(() => getMySocieties(supabase, myId), [myId]);
+// showError: false while the screen already shows its own LoadError, so an offline screen says it once.
+export function MySocieties({ myId, showError = true }: { myId: string; showError?: boolean }) {
+  const { data, error, reload } = useData(() => getMySocieties(supabase, myId), [myId]);
   const requireMe = useRequireMe();
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Without this, a failed load looked like belonging to no society, and a lead lost the way to manage members.
+  if (error && !data) return showError ? <LoadError error={error} onRetry={reload} /> : null;
   if (!data?.length) return null;
 
   // purpose 'own': leaving is housekeeping a suspension still allows (#64).
