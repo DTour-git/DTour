@@ -38,7 +38,8 @@ select is_empty($q$
   where schemaname = 'public' and cmd in ('DELETE', 'ALL')
     and tablename in ('board_members', 'device_push_tokens', 'drafts', 'place_hearts', 'poll_votes', 'reply_votes',
                       'rsvps', 'saves', 'team_requests', 'thread_votes', 'wiki_feedback')
-    and qual !~ '^\(*user_id = auth\.uid\(\)\)'
+    -- auth.uid() bare or wrapped as (select auth.uid()), which Postgres shows as ( SELECT auth.uid() AS uid).
+    and qual !~ '^\(*user_id = (auth\.uid\(\)|\( SELECT auth\.uid\(\) AS uid\))\)'
   $q$, 'and those tables really only let members delete their own rows');
 
 -- The delete trigger's argument names a real owner column (empty = moderator-only tables).
