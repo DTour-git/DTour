@@ -800,15 +800,47 @@ export async function postReply(
 export async function editThread(sb: DB, id: number, patch: { title: string; body: string }) {
   must(await sb.from('threads').update({ title: patch.title.trim(), body: patch.body.trim() }).eq('id', id).select('id').single());
 }
+/** The media files ("<user id>/<file>") that texts point at: image markdown, covers, posters. */
+export function mediaPaths(texts: (string | null | undefined)[]): string[] {
+  const found = new Set<string>();
+  for (const t of texts) {
+    for (const m of (t ?? '').matchAll(/\/media\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9._-]+)/g))
+      found.add(m[1]);
+  }
+  return [...found];
+}
+/**
+ * After a delete: removes the signed-in member's images that the deleted rows showed and nothing left on
+ * DTour uses (my_unused_media(), as account deletion does), so a deleted post's photo stops being public.
+ * Someone else's images are never touched (storage RLS), and an image still shown elsewhere stays. Best
+ * effort: the delete has already happened, so a failure here is not reported to the member.
+ */
+async function removeUnusedMedia(sb: DB, texts: (string | null | undefined)[]) {
+  const used = mediaPaths(texts);
+  if (!used.length) return;
+  try {
+    const unused = new Set(must(await sb.rpc('my_unused_media')) as unknown as string[]);
+    const gone = used.filter((p) => unused.has(p));
+    if (gone.length) await sb.storage.from('media').remove(gone);
+  } catch {
+    // Left for a later delete, or account deletion, to clear.
+  }
+}
 export async function deleteThread(sb: DB, id: number) {
-  must(await sb.from('threads').delete().eq('id', id));
+  const rows = must(await sb.from('threads').delete().eq('id', id).select('body,image_path'));
+  await removeUnusedMedia(
+    sb,
+    rows.flatMap((r) => [r.body, r.image_path]),
+  );
 }
 export async function editReply(sb: DB, id: number, body: string) {
   must(await sb.from('replies').update({ body: body.trim() }).eq('id', id).select('id').single());
 }
 /** Removes the reply, or blanks it to "[deleted]" when others replied under it. */
 export async function deleteReply(sb: DB, id: number) {
+  const before = await sb.from('replies').select('body').eq('id', id).maybeSingle();
   must(await sb.rpc('delete_reply', { p_reply: id }));
+  await removeUnusedMedia(sb, [before.data?.body]);
 }
 
 // ── Reports ───────────────────────────────────────────────────────────────
@@ -1510,9 +1542,13 @@ export async function postWikiTalk(sb: DB, articleId: number, userId: string, bo
 }
 /** Deletes a talk post: your own, or any as a moderator (RLS decides). */
 export async function deleteWikiTalk(sb: DB, id: number) {
-  const { data, error } = await sb.from('wiki_talk').delete().eq('id', id).select('id');
+  const { data, error } = await sb.from('wiki_talk').delete().eq('id', id).select('id,body');
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error('You can only delete your own talk posts.');
+  await removeUnusedMedia(
+    sb,
+    data.map((r) => r.body),
+  );
 }
 /** What the moderation queue calls the reported thing: "Remove thread", "Remove comment"… */
 export function reportedNoun(kind: OpenReport['kind']) {
@@ -1611,6 +1647,9 @@ export async function uploadLibraryItem(
   if (!contentType || contentType === 'application/octet-stream') contentType = LIBRARY_FILE_MIMES[ext] ?? '';
   if (contentType === 'application/x-zip-compressed') contentType = 'application/zip';
   if (!LIBRARY_MIME_TYPES.includes(contentType)) throw new Error('Choose a PDF, PPT/PPTX, DOC/DOCX, ZIP, PNG or JPEG file.');
+  // The library bucket's own limit; checked here so a big file isn't sent only to be refused with a 413.
+  if (Math.max(i.size, i.file instanceof ArrayBuffer ? i.file.byteLength : i.file.size) > 50 * 1048576)
+    throw new Error('Files can be up to 50 MB.');
   const path = `${i.userId}/${i.subjectCode}/${Date.now()}-${i.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
   const up = await sb.storage.from('library').upload(path, i.file, { contentType, upsert: false });
   if (up.error) throw uploadError(up.error.message);
@@ -1815,9 +1854,13 @@ export async function recommendPlace(
 }
 /** Deletes a place: your own, or any as a moderator (RLS decides). */
 export async function deletePlace(sb: DB, id: number) {
-  const { data, error } = await sb.from('places').delete().eq('id', id).select('id');
+  const { data, error } = await sb.from('places').delete().eq('id', id).select('id,image_path');
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error('You can only delete places you added.');
+  await removeUnusedMedia(
+    sb,
+    data.map((r) => r.image_path),
+  );
 }
 
 // ── Profile ───────────────────────────────────────────────────────────────
@@ -1944,7 +1987,11 @@ export function titleFromMessage(body: string) {
   return s.length > 80 ? s.slice(0, 79).replace(/\s+\S*$/, '') + '…' : s;
 }
 export async function deleteLoungeMessage(sb: DB, id: number) {
-  must(await sb.from('lounge_messages').delete().eq('id', id));
+  const rows = must(await sb.from('lounge_messages').delete().eq('id', id).select('body'));
+  await removeUnusedMedia(
+    sb,
+    rows.map((r) => r.body),
+  );
 }
 export async function unreadCounts(sb: DB, since: Record<string, string>) {
   const out: Record<string, number> = {};

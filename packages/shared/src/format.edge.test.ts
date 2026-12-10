@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  githubUser,
+  linkedinUser,
   ago,
   agoLong,
   compact,
@@ -211,5 +213,41 @@ describe('suspensionText', () => {
     expect(suspensionText({ reason: 'गाली-गलौज', ends_at: '2026-12-02T13:30:00Z' })).toBe(
       'You’re suspended from writing until 2 Dec, 7:00 pm IST. Reason: गाली-गलौज',
     );
+  });
+});
+
+describe('githubUser', () => {
+  it('takes the username from a name, an @name or a pasted URL', () => {
+    for (const raw of [
+      'priya-s',
+      '@priya-s',
+      ' priya-s ',
+      'https://github.com/priya-s',
+      'github.com/priya-s/',
+      'https://www.github.com/priya-s/dtour?tab=repos',
+    ])
+      expect(githubUser(raw), raw).toBe('priya-s');
+  });
+  it('gives null for nothing usable', () => {
+    for (const raw of ['', null, undefined, '   ', 'https://github.com/', 'not a name', '-starts-with-dash', 'a'.repeat(40)])
+      expect(githubUser(raw), String(raw)).toBeNull();
+  });
+});
+
+describe('linkedinUser', () => {
+  it('takes the profile name from a name, an @name or a pasted URL', () => {
+    for (const raw of [
+      'priya-s',
+      '@priya-s',
+      'https://www.linkedin.com/in/priya-s/',
+      'linkedin.com/in/priya-s?utm_source=share',
+      'https://in.linkedin.com/in/priya-s',
+    ])
+      expect(linkedinUser(raw), raw).toBe('priya-s');
+    expect(linkedinUser('https://www.linkedin.com/in/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%BF%E0%A4%AF%E0%A4%BE')).toBe('प्रिया');
+  });
+  it('gives null for nothing usable', () => {
+    for (const raw of ['', null, 'https://www.linkedin.com/company/dtu', 'no spaces allowed', 'ab'])
+      expect(linkedinUser(raw), String(raw)).toBeNull();
   });
 });

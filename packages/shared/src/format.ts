@@ -231,3 +231,33 @@ export function suspensionText(s: { reason: string; ends_at: string | null }): s
 export function libraryPath(subject: string, place: { branch: string; semester: number } | null): string {
   return place ? `Library › ${place.branch} › Sem ${place.semester}` : `Library › ${subject}`;
 }
+
+/**
+ * The GitHub username in what a member typed: "priya-s", "@priya-s", or a pasted
+ * "https://github.com/priya-s/dtour" all give "priya-s". Null when nothing usable is left.
+ */
+export function githubUser(raw: string | null | undefined): string | null {
+  let s = (raw ?? '').trim();
+  const url = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#\s]+)/i.exec(s);
+  if (url) s = url[1];
+  s = s.replace(/^@/, '').replace(/\/.*$/, '');
+  return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(s) ? s : null;
+}
+
+/**
+ * The LinkedIn profile name in what a member typed: "priya-s", "@priya-s", or a pasted
+ * "https://www.linkedin.com/in/priya-s/?utm=…" all give "priya-s". Null when nothing usable is left.
+ */
+export function linkedinUser(raw: string | null | undefined): string | null {
+  let s = (raw ?? '').trim();
+  const url = /^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([^/?#\s]+)/i.exec(s);
+  if (url) {
+    try {
+      s = decodeURIComponent(url[1]);
+    } catch {
+      s = url[1];
+    }
+  }
+  s = s.replace(/^@/, '').replace(/\/.*$/, '');
+  return /^[\p{L}\p{M}\p{N}_-]{3,100}$/u.test(s) ? s : null;
+}

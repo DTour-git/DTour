@@ -226,3 +226,17 @@ test('mixed-case and @ addresses redirect to the page, keeping the query', async
     await expect(page.getByText('This page went missing.')).toHaveCount(0);
   }
 });
+
+test('a link with a broken %-escape gets the not-found page, not a server error', async ({ page, request }) => {
+  for (const path of ['/wiki/%E0%A4', '/u/%ZZ', '/b/coe-sem-3/%E0%A4', '/library/subject/%E0%A4', '/t/%E0%A4']) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/wiki/%E0%A4');
+  await expect(page.getByText('This page went missing.')).toBeVisible();
+  // Its scripts still carry the nonce (no CSP errors below), and its way out works.
+  await page.getByRole('main').getByRole('link').first().click();
+  await expect(page).toHaveURL('/');
+  expect(errors.filter((e) => /Content Security Policy/.test(e))).toEqual([]);
+});

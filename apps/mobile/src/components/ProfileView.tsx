@@ -508,6 +508,7 @@ function EditProfile({
           multiline
           value={bio}
           onChangeText={setBio}
+          maxLength={200}
           placeholder="Bio"
           accessibilityLabel="Bio"
           placeholderTextColor={colors.neutral700}

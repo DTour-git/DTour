@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { sessionCookieOptions } from '@/lib/session-cookies';
 import { contentSecurityPolicy, newNonce, reportingEndpoints } from '@/lib/csp';
+import { pathDecodes } from '@/lib/url-path';
 
 // Reading is public; only these need an account (writes are also guarded in the UI and by RLS).
 const MEMBERS_ONLY = ['/new', '/onboarding', '/mod'];
@@ -27,6 +28,17 @@ export async function proxy(request: NextRequest) {
     headers.set('Content-Security-Policy', csp);
     return NextResponse.next({ request: { headers } });
   };
+  // A broken %-escape would make Next.js throw while decoding the route's params (a 500, and an error in
+  // Sentry for every bot that tries one). Show the ordinary "Page not found" instead, with a real 404.
+  if (!pathDecodes(request.nextUrl.pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/_not-found-malformed';
+    const headers = new Headers(request.headers);
+    headers.set('Content-Security-Policy', csp);
+    const notFound = NextResponse.rewrite(url, { request: { headers } });
+    notFound.headers.set('Content-Security-Policy', csp);
+    return notFound;
+  }
   let response = next();
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     cookieOptions: sessionCookieOptions,

@@ -55,7 +55,7 @@ npm run icons              # regenerate the website's icon paths after adding an
 
 **Before you call a change done**, run `npm run check`. If you changed SQL, also run `npm run test:db`; if you changed a web flow, also run `npm run test:e2e`. If you changed mobile code, also confirm it bundles: `cd apps/mobile && npx expo export --platform android --output-dir /tmp/x`.
 
-CI (`.github/workflows/ci.yml`) runs two jobs on every PR and every push to `main`. **check** runs the migration check, the Prettier check, typecheck, lint, unit tests, and the web build. **dev-db** runs database and browser tests against a fresh local Supabase stack on each runner, then checks that the generated DB types match the migrations. It uses local test credentials and requires no hosted Supabase secrets.
+CI (`.github/workflows/ci.yml`) runs two jobs on every PR and every push to `main`. **check** runs the migration check, the Prettier check, typecheck, lint, unit tests, the web build, and an Android bundle of the app (`expo export`). **dev-db** runs database and browser tests against a fresh local Supabase stack on each runner, then checks that the generated DB types match the migrations. It uses local test credentials and requires no hosted Supabase secrets.
 
 ## Tests
 
@@ -90,7 +90,7 @@ CI (`.github/workflows/ci.yml`) runs two jobs on every PR and every push to `mai
 - **The 1,000-row cap.** PostgREST returns at most 1,000 rows per request (`max_rows`) and drops the rest without an error. A query whose result can grow past that (a thread's replies, a member's votes on them, the sitemap's threads) must page: `allRows()` in `api.ts` runs it a range at a time and needs a stable order that ends on a unique column. Counts and totals belong in the database (a `count` request or an RPC), not in a fetched list.
 - **Errors members read.** `must()` in `api.ts` passes every query error through `dbErrorMessage()`, which keeps the database's own sentences (DT403 suspensions, DT429 rate limits) and words length-check violations by constraint name (`CHECK_MESSAGES`) and duplicates. When you add a length check members can hit, add its message there. Give inputs the same `maxLength`, so the limit stops typing instead of failing on send.
 - **Writes in the UI.** Disable a submit button while its write is in flight, so a double click can't post twice. An optimistic change (a vote, a toggle) is undone when the write fails, and says why. The website's composer and the app's `new.tsx` ask before discarding unsaved writing.
-- **Photos** go up through `uploadPhoto()` (web `src/lib/upload-photo.ts`, app `src/lib/photo.ts`). It scales them to 1,600 px, turns HEIC into JPEG, and re-encodes any JPEG that carries a GPS position (`jpegHasGps()`), so uploads don't reveal where they were taken. Don't upload user photos another way.
+- **Photos** go up through `uploadPhoto()` (web `src/lib/upload-photo.ts`, app `src/lib/photo.ts`). It scales them to 1,600 px, turns HEIC into JPEG, and re-encodes any JPEG that carries a GPS position (`jpegHasGps()`), so uploads don't reveal where they were taken. Don't upload user photos another way. Deleting a thread, reply, place, Lounge message or talk post removes the member's images it showed that nothing else uses (`removeUnusedMedia()` in `api.ts`); a new delete of something that can show photos should do the same.
 - **Shared design values.**
   - Web uses the CSS variables from `apps/web/src/styles/broadsheet.css`, copied from the design tokens.
   - Mobile uses `colors`, `tone` and `tint` from `@dtour/shared` tokens.

@@ -2,7 +2,17 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { changeHandle, deleteMyAccount, exportMyData, nextHandleChange, updateProfile, type ProfileRow, shortDate } from '@dtour/shared';
+import {
+  changeHandle,
+  deleteMyAccount,
+  exportMyData,
+  nextHandleChange,
+  updateProfile,
+  type ProfileRow,
+  shortDate,
+  githubUser,
+  linkedinUser,
+} from '@dtour/shared';
 import { HandleHint } from './HandleHint';
 import { useHandleCheck } from '@/lib/useHandleCheck';
 import { supabaseBrowser } from '@/lib/supabase-browser';
@@ -129,6 +139,11 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
   });
   const save = async () => {
     setError(null);
+    // Pasted profile URLs are fine: keep just the name. Something that isn't one says so instead of vanishing.
+    const github = githubUser(f.github);
+    const linkedin = linkedinUser(f.linkedin);
+    if (f.github.trim() && !github) return setError('That doesn’t look like a GitHub username.');
+    if (f.linkedin.trim() && !linkedin) return setError('That doesn’t look like a LinkedIn profile name or link.');
     try {
       const sb = supabaseBrowser();
       const next = check.handle;
@@ -136,8 +151,8 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
       await updateProfile(sb, profile.id, {
         bio: f.bio || null,
         hostel: f.hostel || null,
-        github: f.github || null,
-        linkedin: f.linkedin || null,
+        github,
+        linkedin,
         semester: Number(f.semester),
       });
       setOpen(null);
