@@ -13,6 +13,7 @@ import {
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from '../Icon';
 import { Avatar } from '../ui';
+import { linkBtn } from '../Manage';
 import { useShell } from './Shell';
 import { useDialog } from '@/lib/useDialog';
 
@@ -22,6 +23,9 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationRow[] | null>(null);
+  // The list's last load failed; `attempt` reloads it from the panel's "try again".
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -29,7 +33,7 @@ export function NotificationBell() {
     const sb = supabaseBrowser();
     let ch: ReturnType<typeof sb.channel> | null = null;
     let alive = true;
-    unreadNotificationCount(sb).then(setUnread);
+    unreadNotificationCount(sb).then(setUnread, () => {});
     // Realtime must carry the user's JWT, or RLS hides their own notification rows.
     sb.auth.getSession().then(async ({ data }) => {
       if (!alive) return;
@@ -37,13 +41,13 @@ export function NotificationBell() {
       ch = sb
         .channel(`notifications:${me.id}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${me.id}` }, () => {
-          unreadNotificationCount(sb).then(setUnread);
+          unreadNotificationCount(sb).then(setUnread, () => {});
           setItems(null);
         })
         // On every (re)join, catch up on notifications that came while the connection was down.
         .subscribe((status) => {
           if (status !== 'SUBSCRIBED' || !alive) return;
-          unreadNotificationCount(sb).then(setUnread);
+          unreadNotificationCount(sb).then(setUnread, () => {});
           setItems(null);
         });
     });
@@ -56,20 +60,36 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open) return;
     const sb = supabaseBrowser();
-    getNotifications(sb).then(setItems);
+    let live = true;
+    getNotifications(sb).then(
+      (rows) => {
+        if (!live) return;
+        setItems(rows);
+        setFailed(false);
+      },
+      () => live && setFailed(true),
+    );
     const onDoc = (e: MouseEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open, items === null]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => {
+      live = false;
+      document.removeEventListener('mousedown', onDoc);
+    };
+  }, [open, items === null, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = async () => {
     const next = !open;
     setOpen(next);
+    if (next) setFailed(false);
     if (next && unread) {
-      await markNotificationsRead(supabaseBrowser());
-      setUnread(0);
+      try {
+        await markNotificationsRead(supabaseBrowser());
+        setUnread(0);
+      } catch {
+        // Keep the count: they're still unread, and the next open tries again.
+      }
     }
   };
 
@@ -114,13 +134,33 @@ export function NotificationBell() {
           </span>
         )}
       </button>
-      {open && <NotificationPanel items={items} onClose={() => setOpen(false)} />}
+      {open && (
+        <NotificationPanel
+          items={items}
+          failed={failed}
+          onRetry={() => {
+            setFailed(false);
+            setAttempt((a) => a + 1);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </div>
   );
 }
 
 /** The open list. Not modal (a click outside closes it), so Tab isn't trapped; Escape closes it. */
-function NotificationPanel({ items, onClose }: { items: NotificationRow[] | null; onClose: () => void }) {
+function NotificationPanel({
+  items,
+  failed,
+  onRetry,
+  onClose,
+}: {
+  items: NotificationRow[] | null;
+  failed: boolean;
+  onRetry: () => void;
+  onClose: () => void;
+}) {
   const { dialogProps } = useDialog(onClose, { modal: false, label: 'Notifications' });
   return (
     <div
@@ -143,7 +183,16 @@ function NotificationPanel({ items, onClose }: { items: NotificationRow[] | null
           Notifications
         </h2>
       </div>
-      {items === null && <div style={{ padding: 18, fontSize: 14, color: 'var(--color-neutral-700)' }}>Loading…</div>}
+      {items === null && failed && (
+        <div role="alert" style={{ padding: 18, fontSize: 14, color: 'var(--color-neutral-700)', lineHeight: 1.5 }}>
+          Couldn’t load your notifications. Check your connection and{' '}
+          <button type="button" style={linkBtn} onClick={onRetry}>
+            try again
+          </button>
+          .
+        </div>
+      )}
+      {items === null && !failed && <div style={{ padding: 18, fontSize: 14, color: 'var(--color-neutral-700)' }}>Loading…</div>}
       {items?.length === 0 && (
         <div style={{ padding: 18, fontSize: 14.5, color: 'var(--color-neutral-700)', lineHeight: 1.5 }}>
           Nothing yet. Replies, mentions in the Lounge, upvotes and accepted answers show up here.
