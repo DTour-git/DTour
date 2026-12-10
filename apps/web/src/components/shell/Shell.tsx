@@ -177,9 +177,12 @@ export function Shell({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // One timer for the toast on screen: an earlier toast's timer must not cut a newer one short.
+  const toastTimer = useRef<number | undefined>(undefined);
   const toast = useCallback((msg: string) => {
     setToastMsg(msg);
-    window.setTimeout(() => setToastMsg(null), Math.max(2600, msg.length * 50)); // long enough to read a suspension notice
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToastMsg(null), Math.max(2600, msg.length * 50)); // long enough to read a suspension notice
   }, []);
 
   const requireMe = useCallback(
@@ -222,11 +225,11 @@ export function Shell({
     <Ctx.Provider value={value}>
       <PresenceCtx.Provider value={presence}>
         {children}
-        {toastMsg && (
-          <div className="toast" role="status">
-            {toastMsg}
-          </div>
-        )}
+        {/* The live region is always there, so screen readers announce each message as it arrives; one
+            that appears already holding its text is often read late or not at all. */}
+        <div role="status" aria-live="polite" aria-atomic="true">
+          {toastMsg && <div className="toast">{toastMsg}</div>}
+        </div>
       </PresenceCtx.Provider>
     </Ctx.Provider>
   );
