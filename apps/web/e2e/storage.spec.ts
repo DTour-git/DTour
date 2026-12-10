@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { deleteThread, IMAGE_MIME_TYPES, jpegHasGps, LIBRARY_MIME_TYPES, uploadImage, uploadLibraryItem, type DB } from '@dtour/shared';
+import {
+  deleteThread,
+  editThread,
+  IMAGE_MIME_TYPES,
+  jpegHasGps,
+  LIBRARY_MIME_TYPES,
+  uploadImage,
+  uploadLibraryItem,
+  type DB,
+} from '@dtour/shared';
 import { adminInsert, adminSelect, cleanup, signIn, signInClient } from './helpers';
 
 const marker = `e2e-upload-${Date.now()}`;
@@ -222,5 +231,26 @@ test('deleting a post removes its photos that nothing else shows, and keeps the 
     expect((await fetch(shared)).ok, 'the photo another post still shows').toBe(true);
   } finally {
     await cleanup('threads', `title=like.${encodeURIComponent(`${marker}*`)}`);
+  }
+});
+
+test('editing a photo out of a post removes it, unless a draft still uses it', async () => {
+  const png1 = new Blob([png], { type: 'image/png' });
+  const dropped = await uploadImage(sb, uid, png1, 'dropped.png', 'image/png');
+  const drafted = await uploadImage(sb, uid, png1, 'drafted.png', 'image/png');
+  paths.media.push(...[dropped, drafted].map((u) => u.split('/object/public/media/')[1]));
+  const board = '00000000-0000-4000-8000-000000000201';
+  await adminInsert('threads', [
+    { board_id: board, author_id: uid, title: `${marker} edited`, body: `![a](${dropped})\n\n![b](${drafted})` },
+  ]);
+  await adminInsert('drafts', [{ user_id: uid, kind: 'discussion', title: `${marker} draft`, body: `![b](${drafted})`, payload: {} }]);
+  try {
+    const [t] = await adminSelect<{ id: number }>('threads', `title=eq.${encodeURIComponent(`${marker} edited`)}&select=id`);
+    await editThread(sb, t.id, { title: `${marker} edited`, body: 'No photos now.' });
+    expect((await fetch(dropped)).status, 'the photo the edit took out').toBe(400);
+    expect((await fetch(drafted)).ok, 'the photo a draft still holds').toBe(true);
+  } finally {
+    await cleanup('threads', `title=like.${encodeURIComponent(`${marker}*`)}`);
+    await cleanup('drafts', `title=like.${encodeURIComponent(`${marker}*`)}`);
   }
 });
