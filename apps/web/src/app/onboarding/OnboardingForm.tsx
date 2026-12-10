@@ -141,7 +141,7 @@ export function OnboardingForm({ profile, email, branches }: { profile: ProfileR
           className="input"
           value={bio}
           onChange={(e) => setBio(e.target.value)}
-          maxLength={160}
+          maxLength={200}
           placeholder="Learning backend, usually at the H-4 canteen."
           style={{ height: 42 }}
         />
