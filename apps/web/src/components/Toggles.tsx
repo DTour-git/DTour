@@ -65,7 +65,8 @@ export function AskToJoin({ teamId, requested, primary }: { teamId: number; requ
       if (!r) toast('Request sent to the team.');
     } catch (e) {
       setR(r);
-      if (isRateLimited(e)) toast((e as Error).message);
+      // A rate limit or a suspension is its own sentence; anything else says what didn't happen.
+      toast(isRateLimited(e) ? (e as Error).message : failedBecause(r ? 'withdraw your request' : 'send your request', e));
     }
   };
   return (
