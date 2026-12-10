@@ -156,10 +156,12 @@ export function n(v: number | null | undefined): string {
 /** 31200 → "31.2k", 1800 → "1.8k", 940 → "940", 196000 → "196k" */
 export function compact(v: number | null | undefined): string {
   const x = v ?? 0;
+  // Scores can be negative: shorten the size, keep the sign.
+  if (x < 0) return `-${compact(-x)}`;
   if (x < 1000) return String(x);
-  const k = x / 1000;
-  if (k >= 100) return `${Math.round(k)}k`;
-  return `${k.toFixed(1).replace(/\.0$/, '')}k`;
+  // One decimal under 100 of a unit, none from there; a value that rounds up to 1,000k is 1M.
+  const short = (y: number, unit: string) => `${y >= 99.95 ? Math.round(y) : y.toFixed(1).replace(/\.0$/, '')}${unit}`;
+  return x < 999_500 ? short(x / 1000, 'k') : short(x / 1_000_000, 'M');
 }
 
 export function fileSize(bytes: number | null | undefined): string {

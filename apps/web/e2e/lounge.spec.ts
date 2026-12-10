@@ -150,3 +150,11 @@ test('a room that fails to load says so, and try again loads it', async ({ page 
   await expect(alert).toHaveCount(0);
   await expect(page.getByText('koi canteen pe hai? chai pe chalo')).toBeVisible();
 });
+
+test('a link to a room that is gone opens the first room instead', async ({ page }) => {
+  // Visitors can read the Lounge, so no sign-in (and no rate-limited send) is needed.
+  await page.goto('/lounge?room=no-such-room');
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
+  await expect(lounge.getByRole('tab', { name: '#global' })).toHaveAttribute('aria-selected', 'true');
+  await expect(lounge.getByRole('tab', { selected: true })).toHaveCount(1);
+});

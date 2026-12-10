@@ -1,6 +1,7 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  openRoom,
   unreadNotificationCount,
   mediaPaths,
   dbErrorMessage,
@@ -396,5 +397,21 @@ describe('mediaPaths', () => {
   });
   it('ignores text that only looks like it', () => {
     expect(mediaPaths(['/media/not-a-user/x.png', 'https://example.com/library/abc.pdf', 'media/x'])).toEqual([]);
+  });
+});
+
+describe('openRoom', () => {
+  const rooms = [{ slug: 'global' }, { slug: 'hostel' }];
+  it('opens the requested room when it exists', () => {
+    expect(openRoom(rooms, 'hostel')).toBe('hostel');
+    expect(openRoom(rooms, null)).toBe('global');
+  });
+  it('opens the first room for one that is gone', () => {
+    expect(openRoom(rooms, 'old-room')).toBe('global');
+    expect(openRoom([{ slug: 'placements' }], 'old-room')).toBe('placements');
+  });
+  it('trusts the request until the rooms have loaded', () => {
+    expect(openRoom(null, 'hostel')).toBe('hostel');
+    expect(openRoom([], 'hostel')).toBe('hostel');
   });
 });

@@ -23,6 +23,7 @@ import {
   type Tone,
 } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { useWarnUnsaved } from '@/lib/use-warn-unsaved';
 import { uploadPhoto } from '@/lib/upload-photo';
 import { Icon } from '@/components/Icon';
 import { Avatar, Tag } from '@/components/ui';
@@ -140,16 +141,8 @@ export function Composer({
   const snapshot = JSON.stringify([title.trim(), text.trim(), tags, pollOpts, team, ev, file?.name, cover?.name, poster?.name]);
   const [clean, setClean] = useState(snapshot);
   const dirty = snapshot !== clean;
-  useEffect(() => {
-    // Closing the tab or reloading asks first. Posting navigates inside the app, so it isn't caught.
-    if (!dirty || busy) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty, busy]);
+  // Closing the tab or reloading asks first. Posting navigates inside the app, so it isn't caught.
+  useWarnUnsaved(dirty && !busy);
   const asSociety = selectedSociety ?? (type === 'event' ? (societies[0] ?? null) : null);
   const board = boards.find((b) => b.id === boardId);
 

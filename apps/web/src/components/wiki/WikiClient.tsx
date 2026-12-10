@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { deleteWikiTalk, n, postWikiTalk, setWikiFeedback, suggestWikiEdit } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { useWarnUnsaved } from '@/lib/use-warn-unsaved';
 import { Icon } from '../Icon';
 import { Markdown } from '../Markdown';
 import { useShell } from '../shell/Shell';
@@ -62,6 +63,7 @@ export function EditForm({ articleId, body, slug }: { articleId: number; body: s
   const [summary, setSummary] = useState('');
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
+  useWarnUnsaved(text !== body && !busy);
   const save = async () => {
     const me = requireMe();
     if (!me) return;
@@ -146,6 +148,7 @@ export function TalkForm({ articleId }: { articleId: number }) {
   const router = useRouter();
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  useWarnUnsaved(!!body.trim() && !busy);
   const post = async () => {
     if (busy) return;
     const me = requireMe();

@@ -621,7 +621,7 @@ export async function getSitemapEntries(sb: DB) {
   const [boards, articles, subjects] = await Promise.all([
     sb.from('boards').select('slug').is('link_screen', null),
     sb.from('wiki_articles').select('slug,updated_at').eq('status', 'published').eq('is_demo', false),
-    sb.from('subjects').select('code'),
+    sb.from('subjects').select('code,branch_code,semester'),
   ]);
   const threads: { id: number; updated_at: string; boardSlug: string }[] = [];
   const PAGE = 1000;
@@ -637,7 +637,9 @@ export async function getSitemapEntries(sb: DB) {
     for (const t of rows) if (t.board) threads.push({ id: t.id, updated_at: t.updated_at, boardSlug: t.board.slug });
     if (rows.length < PAGE) break;
   }
-  return { boards: must(boards), articles: must(articles), subjects: must(subjects), threads };
+  // The library's branch-and-semester pages that have subjects (empty ones aren't worth indexing).
+  const shelves = [...new Set(must(subjects).map((s) => `${s.branch_code}/${s.semester}`))].sort();
+  return { boards: must(boards), articles: must(articles), subjects: must(subjects), shelves, threads };
 }
 
 // ── Thread page ───────────────────────────────────────────────────────────
@@ -798,7 +800,9 @@ export async function postReply(
 
 // ── Editing and deleting your own posts ───────────────────────────────────
 export async function editThread(sb: DB, id: number, patch: { title: string; body: string }) {
+  const before = await sb.from('threads').select('body').eq('id', id).maybeSingle();
   must(await sb.from('threads').update({ title: patch.title.trim(), body: patch.body.trim() }).eq('id', id).select('id').single());
+  await removeUnusedMedia(sb, [before.data?.body]);
 }
 /** The media files ("<user id>/<file>") that texts point at: image markdown, covers, posters. */
 export function mediaPaths(texts: (string | null | undefined)[]): string[] {
@@ -810,17 +814,21 @@ export function mediaPaths(texts: (string | null | undefined)[]): string[] {
   return [...found];
 }
 /**
- * After a delete: removes the signed-in member's images that the deleted rows showed and nothing left on
- * DTour uses (my_unused_media(), as account deletion does), so a deleted post's photo stops being public.
- * Someone else's images are never touched (storage RLS), and an image still shown elsewhere stays. Best
- * effort: the delete has already happened, so a failure here is not reported to the member.
+ * After a delete, or an edit that took images out: removes the signed-in member's images that the old
+ * text showed and nothing left on DTour uses (my_unused_media(), as account deletion does), so a deleted
+ * photo stops being public. Someone else's images are never touched (storage RLS), and an image still
+ * shown elsewhere, or kept in one of the member's drafts, stays. Best effort: the write has already
+ * happened, so a failure here is not reported to the member.
  */
 async function removeUnusedMedia(sb: DB, texts: (string | null | undefined)[]) {
   const used = mediaPaths(texts);
   if (!used.length) return;
   try {
-    const unused = new Set(must(await sb.rpc('my_unused_media')) as unknown as string[]);
-    const gone = used.filter((p) => unused.has(p));
+    const [unusedRes, draftsRes] = await Promise.all([sb.rpc('my_unused_media'), sb.from('drafts').select('body')]);
+    const unused = new Set(must(unusedRes) as unknown as string[]);
+    // my_unused_media() doesn't look at drafts: account deletion removes them anyway.
+    const inDrafts = new Set(mediaPaths(must(draftsRes).map((d) => d.body)));
+    const gone = used.filter((p) => unused.has(p) && !inDrafts.has(p));
     if (gone.length) await sb.storage.from('media').remove(gone);
   } catch {
     // Left for a later delete, or account deletion, to clear.
@@ -834,7 +842,9 @@ export async function deleteThread(sb: DB, id: number) {
   );
 }
 export async function editReply(sb: DB, id: number, body: string) {
+  const before = await sb.from('replies').select('body').eq('id', id).maybeSingle();
   must(await sb.from('replies').update({ body: body.trim() }).eq('id', id).select('id').single());
+  await removeUnusedMedia(sb, [before.data?.body]);
 }
 /** Removes the reply, or blanks it to "[deleted]" when others replied under it. */
 export async function deleteReply(sb: DB, id: number) {
@@ -1927,6 +1937,16 @@ export async function getDrafts(sb: DB) {
 }
 
 // ── Lounge ────────────────────────────────────────────────────────────────
+/**
+ * The room to show for a requested one. A link can name a room that's gone or never existed (an old
+ * notification, a hand-typed ?room=): that opens the first room instead of an empty one where sending
+ * fails. Until the rooms have loaded, the requested room is trusted.
+ */
+export function openRoom(rooms: { slug: string }[] | null | undefined, wanted: string | null | undefined): string {
+  const pick = wanted || 'global';
+  if (!rooms?.length || rooms.some((r) => r.slug === pick)) return pick;
+  return rooms[0].slug;
+}
 export interface LoungeMessage {
   id: number;
   room_slug: string;
@@ -1977,7 +1997,9 @@ export async function sendLoungeMessage(sb: DB, room: string, userId: string, bo
   return must(await sb.from('lounge_messages').insert({ room_slug: room, author_id: userId, body: body.trim() }).select('id').single()).id;
 }
 export async function editLoungeMessage(sb: DB, id: number, body: string) {
+  const before = await sb.from('lounge_messages').select('body').eq('id', id).maybeSingle();
   must(await sb.from('lounge_messages').update({ body: body.trim() }).eq('id', id).select('id').single());
+  await removeUnusedMedia(sb, [before.data?.body]);
 }
 /** Turns your own Lounge message into a thread in a board. Returns the new thread's id. */
 export async function promoteLoungeMessage(sb: DB, messageId: number, boardId: string, title: string) {

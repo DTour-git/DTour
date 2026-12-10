@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { agoLong, libraryPath, n, sortReplies, monthYear } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { threadPage } from '@/lib/page-data';
@@ -9,7 +9,7 @@ import { Avatar, AuthorName, FlairTag, H6, Seal, Tag } from '@/components/ui';
 import { Markdown } from '@/components/Markdown';
 import { OnlineCount, PresenceBoard } from '@/components/shell/Shell';
 import { ThreadManage } from '@/components/Manage';
-import { parseId } from '@/lib/routes';
+import { parseId, withQuery } from '@/lib/routes';
 import { jsonLdScript, threadJsonLd } from '@/lib/structured-data';
 import { DownloadLink, JoinBoard, PollBox, ReplyComposer, ReplyItem, VoteRail } from '@/components/thread/ThreadActions';
 
@@ -40,12 +40,15 @@ export default async function ThreadPage({
   params: Promise<{ slug: string; id: string }>;
   searchParams: Promise<{ sort?: string }>;
 }) {
-  const [{ slug, id }, { sort: rawSort }] = await Promise.all([params, searchParams]);
+  const [{ slug, id }, query] = await Promise.all([params, searchParams]);
+  const rawSort = query.sort;
   const sort = (SORTS.find(([k]) => k === rawSort)?.[0] ?? 'best') as 'best' | 'newest' | 'oldest';
   const threadId = parseId(id);
   if (threadId == null) notFound();
   const [{ me }, d] = await Promise.all([currentUser(), threadPage(threadId)]);
   if (!d) notFound();
+  // One address per thread: a wrong or old board slug (a thread moved boards, a typo) goes to the real one.
+  if (slug !== d.board.slug) redirect(withQuery(`/b/${d.board.slug}/${threadId}`, query));
   const t = d.thread;
   const isOp = me?.userId === t.author.id;
   const replies = sortReplies(d.replies, sort, t.accepted_reply_id);

@@ -37,6 +37,10 @@ test('the sitemap lists public content, not pending or demo content', async ({ r
   const xml = await (await request.get('/sitemap.xml')).text();
   expect(xml).toContain(`/wiki/${published}</loc>`);
   expect(xml).toContain('/library/subject/CO201</loc>');
+  // The library's shelves that have subjects, but not /library itself, which only redirects.
+  const shelves = await adminSelect<{ branch_code: string; semester: number }>('subjects', 'select=branch_code,semester');
+  for (const { branch_code, semester } of shelves) expect(xml).toContain(`/library/${branch_code}/${semester}</loc>`);
+  expect(xml).not.toContain('/library</loc>');
   expect(xml).toContain('/b/coe-sem-3</loc>');
   for (const section of ['/teams', '/kahan-chalein', '/societies']) expect(xml).toContain(`${section}</loc>`);
   expect(xml).toMatch(/\/b\/campus-buzz\/\d+<\/loc>/);
@@ -261,4 +265,11 @@ test('each indexable page names its one address, whatever variant was asked for'
     const href = await page.locator('link[rel="canonical"]').getAttribute('href');
     expect(href && new URL(href).pathname, from).toBe(to);
   }
+});
+
+test('a thread at the wrong board address redirects to its own, keeping the sort', async ({ page }) => {
+  const [t] = await adminSelect<{ id: number; board: { slug: string } }>('threads', 'select=id,board:boards(slug)&order=id&limit=1');
+  await page.goto(`/b/not-its-board/${t.id}?sort=newest`);
+  // Behind the loading screen, so the redirect lands on the client.
+  await expect(page).toHaveURL((u) => u.pathname + u.search === `/b/${t.board.slug}/${t.id}?sort=newest`);
 });
