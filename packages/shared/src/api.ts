@@ -1629,7 +1629,11 @@ export async function getSubject(sb: DB, code: string) {
 }
 
 export async function searchSubjects(sb: DB, q: string) {
-  const s = q.replace(/[%,()]/g, '');
+  // Only characters subject codes and names use. The rest are wildcards in a LIKE pattern ("_", and
+  // PostgREST's "*" for "%") or would break the or() filter (commas, brackets, quotes), so "_" matched
+  // every subject.
+  const s = q.replace(/[^\p{L}\p{N}\s&.+-]/gu, '').trim();
+  if (!s) return [];
   return must(await sb.from('subjects').select('*').or(`code.ilike.%${s}%,name.ilike.%${s}%`).order('semester').limit(20));
 }
 
