@@ -15,3 +15,11 @@ test('the dev-db job checks the DB types with the same Supabase CLI it starts', 
   expect(started).toBeTruthy();
   expect(script).toContain(`'${started}'`);
 });
+
+test('the browser install refreshes the package lists and retries', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const step = workflow.slice(workflow.indexOf('- name: Install Chromium'), workflow.indexOf('- name: Browser tests'));
+  expect(step).toMatch(/for attempt in 1 2 3/);
+  expect(step).toContain('sudo apt-get update');
+  expect(step).toContain('npx playwright install --with-deps chromium && break');
+});
