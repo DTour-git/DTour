@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import {
   acceptReply,
   ago,
@@ -57,6 +57,23 @@ export default function Thread() {
     save: (v: { title?: string; body: string }) => Promise<void>;
   } | null>(null);
   const [report, setReport] = useState<ReportTarget | null>(null);
+  // Going back with a half-written reply asks first, as the composer does (new.tsx). Sending clears the
+  // draft before anything navigates, so a sent reply leaves freely.
+  usePreventRemove(!!draft.trim(), ({ repeat }) => {
+    const discard = () => {
+      setDraft('');
+      repeat();
+    };
+    // Alert.alert does nothing on the web build.
+    if (Platform.OS === 'web') {
+      if (window.confirm('Discard your reply? It isn’t saved.')) discard();
+      return;
+    }
+    Alert.alert('Discard your reply?', 'It isn’t saved.', [
+      { text: 'Keep writing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: discard },
+    ]);
+  });
   const slug = data?.board.slug;
   useEffect(() => {
     if (slug) {
