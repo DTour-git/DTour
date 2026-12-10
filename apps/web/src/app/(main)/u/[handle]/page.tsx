@@ -1,6 +1,18 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { agoLong, compact, currentHandle, flair, getDrafts, getSaved, n, yearLabel, monthYear } from '@dtour/shared';
+import {
+  agoLong,
+  compact,
+  currentHandle,
+  flair,
+  getDrafts,
+  getSaved,
+  n,
+  yearLabel,
+  monthYear,
+  githubUser,
+  linkedinUser,
+} from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { profilePage } from '@/lib/page-data';
 import { NOINDEX, NOT_FOUND } from '@/lib/seo';
@@ -76,6 +88,9 @@ export default async function ProfilePage({
         ] as [string, string][])
       : []),
   ];
+  // Saved as just the name now; older rows may hold whatever was pasted, a full URL included.
+  const github = githubUser(p.github);
+  const linkedin = linkedinUser(p.linkedin);
   const joined = monthYear(p.created_at);
 
   return (
@@ -110,20 +125,20 @@ export default async function ProfilePage({
                 {p.hostel}
               </span>
             )}
-            {p.github && (
+            {github && (
               <a
-                href={`https://github.com/${p.github}`}
+                href={`https://github.com/${github}`}
                 target="_blank"
                 rel="noreferrer"
                 style={{ display: 'flex', alignItems: 'center', gap: 6 }}
               >
                 <Icon name="github-logo" size={17} />
-                {p.github}
+                {github}
               </a>
             )}
-            {p.linkedin && (
+            {linkedin && (
               <a
-                href={`https://www.linkedin.com/in/${p.linkedin}`}
+                href={`https://www.linkedin.com/in/${encodeURIComponent(linkedin)}`}
                 target="_blank"
                 rel="noreferrer"
                 style={{ display: 'flex', alignItems: 'center', gap: 6 }}
