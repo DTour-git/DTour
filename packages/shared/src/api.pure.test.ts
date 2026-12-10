@@ -1,6 +1,7 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  unreadNotificationCount,
   mediaPaths,
   dbErrorMessage,
   failedBecause,
@@ -369,6 +370,18 @@ describe('failedBecause', () => {
     expect(failedBecause('save your vote', new Error('Slow down a little — try again in 3 minutes.'))).toBe(
       'Couldn’t save your vote. Slow down a little — try again in 3 minutes.',
     );
+  });
+});
+
+describe('unreadNotificationCount', () => {
+  const client = (result: { count: number | null; error: { message: string } | null }) =>
+    ({ from: () => ({ select: () => ({ is: async () => result }) }) }) as unknown as DB;
+  it('returns the count', async () => {
+    expect(await unreadNotificationCount(client({ count: 3, error: null }))).toBe(3);
+    expect(await unreadNotificationCount(client({ count: null, error: null }))).toBe(0);
+  });
+  it('throws when the count fails, so the badge keeps its last number instead of showing 0', async () => {
+    await expect(unreadNotificationCount(client({ count: null, error: { message: 'TypeError: Failed to fetch' } }))).rejects.toThrow();
   });
 });
 

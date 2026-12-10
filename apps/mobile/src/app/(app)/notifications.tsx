@@ -18,7 +18,12 @@ export default function Notifications() {
   const { setUnread, version } = useNotifications();
   const { data, refreshing, refresh, error, reload } = useData(() => getNotifications(supabase), [version]);
   useEffect(() => {
-    if (data?.some((n) => !n.read_at)) markNotificationsRead(supabase).then(() => setUnread(0));
+    // If marking them read fails, the badge keeps its count and the next visit tries again.
+    if (data?.some((n) => !n.read_at))
+      markNotificationsRead(supabase).then(
+        () => setUnread(0),
+        () => {},
+      );
   }, [data, setUnread]);
   if (!me) return <Redirect href="/login" />;
   return (

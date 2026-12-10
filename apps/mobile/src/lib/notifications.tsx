@@ -36,19 +36,21 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!profile || !session) return;
     let ch: ReturnType<typeof supabase.channel> | null = null;
-    unreadNotificationCount(supabase).then(setUnread);
+    // A failed count keeps the badge's last number; the next change or rejoin tries again.
+    const refreshCount = () => unreadNotificationCount(supabase).then(setUnread, () => {});
+    refreshCount();
     (async () => {
       await supabase.realtime.setAuth(session.access_token); // RLS needs the user's JWT on the socket
       ch = supabase
         .channel(`notifications:${profile.id}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` }, () => {
-          unreadNotificationCount(supabase).then(setUnread);
+          refreshCount();
           setVersion((v) => v + 1);
         })
         // On every (re)join, catch up on notifications that came while the connection was down.
         .subscribe((status) => {
           if (status !== 'SUBSCRIBED') return;
-          unreadNotificationCount(supabase).then(setUnread);
+          refreshCount();
           setVersion((v) => v + 1);
         });
     })();

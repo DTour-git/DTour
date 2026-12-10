@@ -1489,8 +1489,10 @@ export async function getNotifications(sb: DB, limit = 40) {
   );
   return rows as unknown as NotificationRow[];
 }
+/** Throws when the count can't be read, so a badge keeps its last number rather than dropping to 0. */
 export async function unreadNotificationCount(sb: DB) {
-  const { count } = await sb.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+  const { count, error } = await sb.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+  if (error) throw new Error(dbErrorMessage(error));
   return count ?? 0;
 }
 export async function markNotificationsRead(sb: DB) {
