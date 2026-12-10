@@ -16,6 +16,7 @@ import {
   sendLoungeMessage,
   titleFromMessage,
   type LoungeMessage,
+  openRoom,
 } from '@dtour/shared';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase-browser';
@@ -57,7 +58,8 @@ export function Lounge({ rooms }: { rooms: Room[] }) {
 
 function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
   const { me, requireMe, toast, loungeRoom } = useShell();
-  const [room, setRoom] = useState(loungeRoom ?? rooms[0]?.slug ?? 'global');
+  const [picked, setRoom] = useState(loungeRoom ?? rooms[0]?.slug ?? 'global');
+  const room = openRoom(rooms, picked);
   const [msgs, setMsgs] = useState<LoungeMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<{ id: number; body: string } | null>(null);
