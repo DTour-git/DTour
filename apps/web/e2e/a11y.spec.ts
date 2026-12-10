@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './helpers';
+import { devAdmin, signIn } from './helpers';
 
 // Structural accessibility checks on the main pages (seed data): one h1, no skipped heading
 // levels, a name for every control and field, alt text on every image, and the landmarks.
@@ -123,6 +123,29 @@ test.describe('accessibility', () => {
   test('the moderation page has a sound outline and named controls (moderator)', async ({ page }) => {
     await signIn(page, 'e2e.moderator', '/mod');
     await check(page, '/mod');
+  });
+
+  test('the not-found pages have a sound outline (visitor)', async ({ page }) => {
+    // Inside the site's frame (a missing guide), and the standalone one (a path no route matches).
+    await check(page, '/wiki/no-such-guide');
+    await check(page, '/no-such-page');
+  });
+
+  test('onboarding has a sound outline and named controls (new member)', async ({ page }) => {
+    // A brand-new account, so the form is what it would see; deleted afterwards.
+    const email = `e2ea11y${Date.now() % 1e8}_2k23co123@dtu.ac.in`;
+    const res = await fetch(`${devAdmin.url}/auth/v1/admin/users`, {
+      method: 'POST',
+      headers: devAdmin.headers,
+      body: JSON.stringify({ email, email_confirm: true }),
+    });
+    const { id } = await res.json();
+    try {
+      await signIn(page, email, '/onboarding');
+      await check(page, '/onboarding');
+    } finally {
+      await fetch(`${devAdmin.url}/auth/v1/admin/users/${id}`, { method: 'DELETE', headers: devAdmin.headers });
+    }
   });
 
   test('the skip link is the first Tab stop and jumps to the content', async ({ page }) => {
