@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminInsert, cleanup, devAdmin } from './helpers';
+import { adminInsert, adminSelect, cleanup, devAdmin } from './helpers';
 
 // #16: robots.txt, the sitemap and link-preview metadata.
 const stamp = Date.now();
@@ -239,4 +239,11 @@ test('a link with a broken %-escape gets the not-found page, not a server error'
   await page.getByRole('main').getByRole('link').first().click();
   await expect(page).toHaveURL('/');
   expect(errors.filter((e) => /Content Security Policy/.test(e))).toEqual([]);
+});
+
+test('a thread at the wrong board address redirects to its own, keeping the sort', async ({ page }) => {
+  const [t] = await adminSelect<{ id: number; board: { slug: string } }>('threads', 'select=id,board:boards(slug)&order=id&limit=1');
+  await page.goto(`/b/not-its-board/${t.id}?sort=newest`);
+  // Behind the loading screen, so the redirect lands on the client.
+  await expect(page).toHaveURL((u) => u.pathname + u.search === `/b/${t.board.slug}/${t.id}?sort=newest`);
 });
