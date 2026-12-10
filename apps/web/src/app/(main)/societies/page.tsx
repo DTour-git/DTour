@@ -5,8 +5,13 @@ import { Icon } from '@/components/Icon';
 import { Halftone } from '@/components/ui';
 import { Rsvp } from '@/components/Toggles';
 import { MySocieties } from '@/components/MySocieties';
+import { canonical } from '@/lib/seo';
 
-export const metadata = { title: 'Society board', description: 'Events, recruitments, workshops and talks from DTU societies.' };
+export const metadata = {
+  ...canonical('/societies'),
+  title: 'Society board',
+  description: 'Events, recruitments, workshops and talks from DTU societies.',
+};
 const FILTERS: [string | null, string, string][] = [
   [null, 'All', 't-neutral'],
   ['event', 'Events', 't-accent2'],

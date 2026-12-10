@@ -24,6 +24,10 @@ import { Icon } from '@/components/Icon';
 import { CmykNum, FlairTag, Halftone, Seal, Tag, TONE_CSS, pad2 } from '@/components/ui';
 import { threadHref } from '@/lib/routes';
 import { Formula } from '@/components/Formula';
+import { canonical } from '@/lib/seo';
+
+// Today keeps the site's default title; only its one address is set here.
+export const metadata = canonical('/');
 
 const TABS: { id: FeedTab; label: string }[] = [
   { id: 'hot', label: 'Hot' },

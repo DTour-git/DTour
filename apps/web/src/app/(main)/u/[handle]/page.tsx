@@ -16,7 +16,7 @@ import {
 import { currentUser } from '@/lib/supabase-server';
 import { profilePage } from '@/lib/page-data';
 import { canonicalSegment, withQuery } from '@/lib/routes';
-import { NOINDEX, NOT_FOUND } from '@/lib/seo';
+import { NOINDEX, NOT_FOUND, canonical } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
 import { Avatar, CmykNum, Seal, Tag } from '@/components/ui';
 import { ThreadRow } from '@/components/ThreadRow';
@@ -48,6 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   return {
     title: `@${p.handle}`,
     description: p.bio || `Threads, replies and uploads by @${p.handle} on DTour.`,
+    ...canonical(`/u/${encodeURIComponent(p.handle)}`),
     ...(p.is_demo && NOINDEX),
   };
 }

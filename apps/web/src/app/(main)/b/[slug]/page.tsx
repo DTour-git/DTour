@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { PAGE_SIZE, compact, n, type FeedTab, type Tone } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { boardPage } from '@/lib/page-data';
-import { NOT_FOUND } from '@/lib/seo';
+import { NOT_FOUND, canonical } from '@/lib/seo';
 import { CmykNum, H6, TONE_CSS, pad2 } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { ThreadRow } from '@/components/ThreadRow';
@@ -32,7 +32,11 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const d = await boardPage(slug, tab, limit);
   if (!d) return NOT_FOUND;
   const name = d.board.name;
-  return { title: `${name} · Boards`, description: d.board.description || `Threads in ${name}, a board on DTour for DTU students.` };
+  return {
+    title: `${name} · Boards`,
+    description: d.board.description || `Threads in ${name}, a board on DTour for DTU students.`,
+    ...canonical(`/b/${d.board.slug}`),
+  };
 }
 
 export default async function BoardPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Search> }) {

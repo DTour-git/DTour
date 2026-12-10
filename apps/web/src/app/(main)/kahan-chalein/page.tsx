@@ -5,8 +5,10 @@ import { Halftone, SectionRule, Tag } from '@/components/ui';
 import { Heart } from '@/components/Toggles';
 import { RecommendPlace } from '@/components/RecommendPlace';
 import { PlaceRemove } from '@/components/PlaceRemove';
+import { canonical } from '@/lib/seo';
 
 export const metadata = {
+  ...canonical('/kahan-chalein'),
   title: 'Kahan chalein?',
   description: "Canteen favourites, food near campus, and what's on in Delhi this week, recommended by DTU students.",
 };

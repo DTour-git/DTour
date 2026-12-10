@@ -5,8 +5,10 @@ import { Icon } from '@/components/Icon';
 import { Avatar, Tag } from '@/components/ui';
 import { AskToJoin } from '@/components/Toggles';
 import { TeamRequests } from '@/components/Manage';
+import { canonical } from '@/lib/seo';
 
 export const metadata = {
+  ...canonical('/teams'),
   title: 'Team Up',
   description: 'Find teammates for hackathons, projects and competitions at DTU, or put yourself out there.',
 };

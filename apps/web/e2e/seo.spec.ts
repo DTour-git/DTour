@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminInsert, cleanup, devAdmin } from './helpers';
+import { adminInsert, adminSelect, cleanup, devAdmin } from './helpers';
 
 // #16: robots.txt, the sitemap and link-preview metadata.
 const stamp = Date.now();
@@ -239,4 +239,26 @@ test('a link with a broken %-escape gets the not-found page, not a server error'
   await page.getByRole('main').getByRole('link').first().click();
   await expect(page).toHaveURL('/');
   expect(errors.filter((e) => /Content Security Policy/.test(e))).toEqual([]);
+});
+
+test('each indexable page names its one address, whatever variant was asked for', async ({ page }) => {
+  const [t] = await adminSelect<{ id: number; board: { slug: string } }>('threads', 'select=id,board:boards(slug)&order=id&limit=1');
+  for (const [from, to] of [
+    ['/', '/'],
+    ['/boards', '/boards'],
+    ['/wiki', '/wiki'],
+    ['/teams', '/teams'],
+    ['/societies', '/societies'],
+    ['/kahan-chalein', '/kahan-chalein'],
+    ['/b/academics?tab=new&n=60', '/b/academics'],
+    [`/b/${t.board.slug}/${t.id}?sort=newest`, `/b/${t.board.slug}/${t.id}`],
+    ['/wiki/fresher-survival-guide-first-30-days?tab=talk', '/wiki/fresher-survival-guide-first-30-days'],
+    ['/u/e2e.student?tab=threads', '/u/e2e.student'],
+    ['/library/coe/3', '/library/COE/3'],
+    ['/library/subject/co201', '/library/subject/CO201'],
+  ]) {
+    await page.goto(from);
+    const href = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(href && new URL(href).pathname, from).toBe(to);
+  }
 });
