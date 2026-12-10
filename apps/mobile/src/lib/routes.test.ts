@@ -47,6 +47,14 @@ describe('appRoute', () => {
     ['/mod', '/mod'],
     ['/new', '/new'],
     ['/somewhere-unknown', '/'],
+    // Handles and slugs as people type them; the website redirects these too.
+    ['/u/@Aarav.K', '/u/aarav.k'],
+    ['/u/%40aarav.k', '/u/aarav.k'],
+    ['/b/COE-SEM-3', '/board/coe-sem-3'],
+    ['/b/Academics/12', '/thread/12'],
+    ['/wiki/How-To-Get-A-9-CGPA-At-DTU', '/wiki/how-to-get-a-9-cgpa-at-dtu'],
+    ['/library/subject/co201', '/library/CO201'],
+    ['/u/100%', '/u/100%25'],
   ])('%s → %s', (web, app) => {
     expect(appRoute(web)).toBe(app);
   });
