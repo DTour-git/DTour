@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { IMAGE_MIME_TYPES, jpegHasGps, LIBRARY_MIME_TYPES, uploadImage, uploadLibraryItem, type DB } from '@dtour/shared';
-import { cleanup, signIn, signInClient } from './helpers';
+import { deleteThread, IMAGE_MIME_TYPES, jpegHasGps, LIBRARY_MIME_TYPES, uploadImage, uploadLibraryItem, type DB } from '@dtour/shared';
+import { adminInsert, adminSelect, cleanup, signIn, signInClient } from './helpers';
 
 const marker = `e2e-upload-${Date.now()}`;
 const paths: Record<string, string[]> = { media: [], library: [] };
@@ -190,4 +190,23 @@ test.describe('photos are shrunk before upload', () => {
     const smallUrl = await insert(page, `${marker}-small.png`, 'image/png', png);
     expect(Buffer.from(await (await fetch(smallUrl)).arrayBuffer()).equals(png)).toBe(true);
   });
+});
+
+test('deleting a post removes its photos that nothing else shows, and keeps the rest', async () => {
+  const only = await uploadImage(sb, uid, new Blob([png], { type: 'image/png' }), 'only.png', 'image/png');
+  const shared = await uploadImage(sb, uid, new Blob([png], { type: 'image/png' }), 'shared.png', 'image/png');
+  paths.media.push(...[only, shared].map((u) => u.split('/object/public/media/')[1]));
+  const board = '00000000-0000-4000-8000-000000000201';
+  await adminInsert('threads', [
+    { board_id: board, author_id: uid, title: `${marker} gone`, body: `![one](${only})\n\n![two](${shared})` },
+    { board_id: board, author_id: uid, title: `${marker} stays`, body: `![two](${shared})` },
+  ]);
+  try {
+    const [gone] = await adminSelect<{ id: number }>('threads', `title=eq.${encodeURIComponent(`${marker} gone`)}&select=id`);
+    await deleteThread(sb, gone.id);
+    expect((await fetch(only)).status, 'the photo only the deleted post showed').toBe(400);
+    expect((await fetch(shared)).ok, 'the photo another post still shows').toBe(true);
+  } finally {
+    await cleanup('threads', `title=like.${encodeURIComponent(`${marker}*`)}`);
+  }
 });

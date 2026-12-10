@@ -1,6 +1,7 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  mediaPaths,
   dbErrorMessage,
   failedBecause,
   getSitemapEntries,
@@ -368,5 +369,19 @@ describe('failedBecause', () => {
     expect(failedBecause('save your vote', new Error('Slow down a little — try again in 3 minutes.'))).toBe(
       'Couldn’t save your vote. Slow down a little — try again in 3 minutes.',
     );
+  });
+});
+
+describe('mediaPaths', () => {
+  const u = '0b2c6a1e-1111-4222-8333-944455556666';
+  it('finds media files in image markdown, URLs and storage paths, once each', () => {
+    const url = `https://x.supabase.co/storage/v1/object/public/media/${u}/1700-ab.png`;
+    expect(mediaPaths([`Look ![a](${url}) and ![b](${url})`, `/media/${u}/cover.jpg`, null, undefined])).toEqual([
+      `${u}/1700-ab.png`,
+      `${u}/cover.jpg`,
+    ]);
+  });
+  it('ignores text that only looks like it', () => {
+    expect(mediaPaths(['/media/not-a-user/x.png', 'https://example.com/library/abc.pdf', 'media/x'])).toEqual([]);
   });
 });
