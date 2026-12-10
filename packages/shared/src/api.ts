@@ -1965,10 +1965,18 @@ export async function getLoungeRooms(sb: DB) {
   return must(await sb.from('lounge_rooms').select('*').order('sort'));
 }
 /** Latest messages in a room, oldest first. Pass `before` (a created_at) to page back in time. */
-export async function getLoungeMessages(sb: DB, room: string, limit = 60, before?: string) {
+/**
+ * A room's messages, newest `limit`, oldest first. `before` (the oldest message on screen) pages back.
+ * Ordered by time then id, and paged from both: with time alone, messages sharing the oldest one's
+ * timestamp (a burst, or rows written by one statement) fell between two pages and were never shown.
+ */
+export async function getLoungeMessages(sb: DB, room: string, limit = 60, before?: { created_at: string; id: number }) {
   let q = sb.from('lounge_messages').select(LOUNGE_SELECT).eq('room_slug', room);
-  if (before) q = q.lt('created_at', before);
-  const rows = must(await q.order('created_at', { ascending: false }).limit(limit));
+  if (before) {
+    const at = JSON.stringify(before.created_at); // quoted: a timestamp holds ":" and "+"
+    q = q.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${Math.trunc(before.id)})`);
+  }
+  const rows = must(await q.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(limit));
   return (rows as unknown as LoungeMessage[]).map((m) => withAuthor(m)).reverse();
 }
 /**
