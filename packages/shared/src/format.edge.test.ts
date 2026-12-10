@@ -251,3 +251,20 @@ describe('linkedinUser', () => {
       expect(linkedinUser(raw), String(raw)).toBeNull();
   });
 });
+
+describe('compact at the edges', () => {
+  it('rolls over to millions instead of showing 1000k', () => {
+    expect(compact(99_949)).toBe('99.9k');
+    expect(compact(99_950)).toBe('100k');
+    expect(compact(999_499)).toBe('999k');
+    expect(compact(999_500)).toBe('1M');
+    expect(compact(1_000_000)).toBe('1M');
+    expect(compact(1_250_000)).toBe('1.3M');
+    expect(compact(250_000_000)).toBe('250M');
+  });
+  it('keeps the sign on negative scores', () => {
+    expect(compact(-3)).toBe('-3');
+    expect(compact(-1500)).toBe('-1.5k');
+    expect(compact(-2_000_000)).toBe('-2M');
+  });
+});
