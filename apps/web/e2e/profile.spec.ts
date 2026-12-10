@@ -3,7 +3,7 @@ import { devAdmin, signIn } from './helpers';
 
 // The e2e.student fixture (supabase/dev/fixtures.sql); afterAll puts it back.
 const STUDENT_ID = '00000000-0000-4000-8000-00000000e2e1';
-const FIXTURE = { bio: 'Automated test account.', open_to_teams: false, skills: [] as string[] };
+const FIXTURE = { bio: 'Automated test account.', open_to_teams: false, skills: [] as string[], github: null, linkedin: null };
 
 async function setProfile(fields: object) {
   const res = await fetch(`${devAdmin.url}/rest/v1/profiles?id=eq.${STUDENT_ID}`, {
@@ -28,6 +28,27 @@ test.describe('profile', () => {
 
     await page.reload();
     await expect(page.getByText(bio)).toBeVisible();
+  });
+
+  test('pasted GitHub and LinkedIn URLs are saved as the name, and link to the right page', async ({ page }) => {
+    await signIn(page, 'e2e.student', '/u/e2e.student');
+    await page.getByRole('button', { name: 'Edit profile' }).click();
+    await page.getByLabel('GitHub username').fill('not a name');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('That doesn’t look like a GitHub username.')).toBeVisible();
+
+    await page.getByLabel('GitHub username').fill('https://github.com/e2e-student/dtour');
+    await page.getByLabel('LinkedIn username').fill('https://www.linkedin.com/in/e2e-student/?utm_source=share');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'e2e-student' })).toHaveAttribute('href', 'https://github.com/e2e-student');
+    await expect(page.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/e2e-student');
+  });
+
+  test('a profile that stored a pasted URL still links to the right page', async ({ page }) => {
+    await setProfile({ github: 'https://github.com/e2e-student', linkedin: 'linkedin.com/in/e2e-student/' });
+    await page.goto('/u/e2e.student');
+    await expect(page.getByRole('link', { name: 'e2e-student' })).toHaveAttribute('href', 'https://github.com/e2e-student');
+    await expect(page.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/e2e-student');
   });
 
   test('your own profile lists your drafts, and nobody else sees the tab', async ({ page }) => {

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   unreadNotificationCount,
+  mediaPaths,
   dbErrorMessage,
   failedBecause,
   getSitemapEntries,
@@ -381,5 +382,19 @@ describe('unreadNotificationCount', () => {
   });
   it('throws when the count fails, so the badge keeps its last number instead of showing 0', async () => {
     await expect(unreadNotificationCount(client({ count: null, error: { message: 'TypeError: Failed to fetch' } }))).rejects.toThrow();
+  });
+});
+
+describe('mediaPaths', () => {
+  const u = '0b2c6a1e-1111-4222-8333-944455556666';
+  it('finds media files in image markdown, URLs and storage paths, once each', () => {
+    const url = `https://x.supabase.co/storage/v1/object/public/media/${u}/1700-ab.png`;
+    expect(mediaPaths([`Look ![a](${url}) and ![b](${url})`, `/media/${u}/cover.jpg`, null, undefined])).toEqual([
+      `${u}/1700-ab.png`,
+      `${u}/cover.jpg`,
+    ]);
+  });
+  it('ignores text that only looks like it', () => {
+    expect(mediaPaths(['/media/not-a-user/x.png', 'https://example.com/library/abc.pdf', 'media/x'])).toEqual([]);
   });
 });

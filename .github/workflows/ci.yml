@@ -78,6 +78,13 @@ jobs:
         run: npx next build
         working-directory: apps/web
 
+      # Typecheck and lint don't run Metro, so a bad import (a missing file, a native module
+      # pulled onto the startup path, a package Metro can't resolve) only showed up on a phone.
+      # Android only: iOS bundles the same JavaScript and adds about a minute.
+      - name: Bundle the app (Android)
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/expo-export"
+        working-directory: apps/mobile
+
   # Each runner gets its own Supabase database and uses only local credentials.
   # Runs alongside `check`, not after it: neither uses the other's output, and waiting
   # for `check` added its ~1m40s to every run.
