@@ -18,6 +18,7 @@ import {
   failedBecause,
 } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
+import { useWarnUnsaved } from '@/lib/use-warn-unsaved';
 import { Icon } from '../Icon';
 import { Avatar, AuthorName, FlairTag, Seal, Tag } from '../ui';
 import { useShell } from '../shell/Shell';
@@ -112,6 +113,7 @@ export function ReplyComposer({
   const [open, setOpen] = useState(!!autoFocus);
   const [body, setBody] = useState('');
   const [pending, start] = useTransition();
+  useWarnUnsaved(!!body.trim() && !pending);
 
   const submit = async () => {
     const me = requireMe();
