@@ -102,6 +102,20 @@ test('upload helpers reject unsupported types before uploading', async () => {
       }),
     ).rejects.toThrow('Choose a PDF');
   }
+  // A file over the bucket's 50 MB limit is refused with a sentence, before any bytes are sent.
+  const big = new Blob([new Uint8Array(50 * 1048576 + 1)], { type: 'application/pdf' });
+  await expect(
+    uploadLibraryItem(sb, {
+      userId: uid,
+      subjectCode: 'CO201',
+      kind: 'notes',
+      title: marker,
+      file: big,
+      fileName: 'big.pdf',
+      contentType: 'application/pdf',
+      size: big.size,
+    }),
+  ).rejects.toThrow('Files can be up to 50 MB.');
 });
 
 test('the composer explains unsupported image types', async ({ page }) => {
