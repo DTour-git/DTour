@@ -621,7 +621,7 @@ export async function getSitemapEntries(sb: DB) {
   const [boards, articles, subjects] = await Promise.all([
     sb.from('boards').select('slug').is('link_screen', null),
     sb.from('wiki_articles').select('slug,updated_at').eq('status', 'published').eq('is_demo', false),
-    sb.from('subjects').select('code'),
+    sb.from('subjects').select('code,branch_code,semester'),
   ]);
   const threads: { id: number; updated_at: string; boardSlug: string }[] = [];
   const PAGE = 1000;
@@ -637,7 +637,9 @@ export async function getSitemapEntries(sb: DB) {
     for (const t of rows) if (t.board) threads.push({ id: t.id, updated_at: t.updated_at, boardSlug: t.board.slug });
     if (rows.length < PAGE) break;
   }
-  return { boards: must(boards), articles: must(articles), subjects: must(subjects), threads };
+  // The library's branch-and-semester pages that have subjects (empty ones aren't worth indexing).
+  const shelves = [...new Set(must(subjects).map((s) => `${s.branch_code}/${s.semester}`))].sort();
+  return { boards: must(boards), articles: must(articles), subjects: must(subjects), shelves, threads };
 }
 
 // ── Thread page ───────────────────────────────────────────────────────────

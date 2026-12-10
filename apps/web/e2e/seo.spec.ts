@@ -37,6 +37,10 @@ test('the sitemap lists public content, not pending or demo content', async ({ r
   const xml = await (await request.get('/sitemap.xml')).text();
   expect(xml).toContain(`/wiki/${published}</loc>`);
   expect(xml).toContain('/library/subject/CO201</loc>');
+  // The library's shelves that have subjects, but not /library itself, which only redirects.
+  const shelves = await adminSelect<{ branch_code: string; semester: number }>('subjects', 'select=branch_code,semester');
+  for (const { branch_code, semester } of shelves) expect(xml).toContain(`/library/${branch_code}/${semester}</loc>`);
+  expect(xml).not.toContain('/library</loc>');
   expect(xml).toContain('/b/coe-sem-3</loc>');
   for (const section of ['/teams', '/kahan-chalein', '/societies']) expect(xml).toContain(`${section}</loc>`);
   expect(xml).toMatch(/\/b\/campus-buzz\/\d+<\/loc>/);
