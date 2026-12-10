@@ -146,6 +146,21 @@ describe('listThreads view model', () => {
   it('an empty feed is an empty list', async () => {
     expect(await listThreads(fake([]).sb, { tab: 'top' })).toEqual([]);
   });
+
+  it('hot also considers the newest threads, not only the best-scoring ones', async () => {
+    // The by-score query returns 40 old, well-voted threads; the newest query returns a fresh one.
+    const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+    const best = Array.from({ length: 40 }, (_, i) => row(100 + i, { score: 20, created_at: weekAgo }));
+    const fresh = row(1, { score: 3, reply_count: 2 });
+    const queries = [fake(best), fake([fresh, best[0]])];
+    let n = 0;
+    const sb = { from: () => (queries[n++].sb as unknown as { from: () => unknown }).from() } as unknown as DB;
+    const out = await listThreads(sb, { limit: 5 });
+    expect(n).toBe(2);
+    expect(queries[1].calls.filter(([m]) => m === 'order')[0][1][0]).toBe('created_at');
+    expect(out[0].id).toBe(1); // hotter than a week-old thread with more votes
+    expect(new Set(out.map((t) => t.id)).size).toBe(out.length); // a thread in both lists shows once
+  });
 });
 
 describe('uploadImage checks before uploading', () => {
