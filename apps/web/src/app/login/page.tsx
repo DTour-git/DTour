@@ -167,11 +167,12 @@ function Login() {
               className="input"
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
               required
               autoFocus
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              // No maxLength: the browser would cut a pasted " 123 456" to six characters before the
+              // digits are picked out, leaving five. Keep the digits, then cut.
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               aria-label="6-digit code"
               style={{ height: 56, font: '600 28px var(--font-heading)', letterSpacing: '.3em', textAlign: 'center' }}
             />

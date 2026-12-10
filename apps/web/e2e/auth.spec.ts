@@ -69,3 +69,16 @@ test('a revoked session is refused on members-only pages', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Your profile' })).toHaveCount(0);
 });
+
+test('a pasted sign-in code keeps all six digits', async ({ page }) => {
+  await page.route('**/auth/v1/otp?**', (route) => route.fulfill({ json: {} }));
+  await page.goto('/login');
+  await page.getByLabel('DTU email').fill('e2e.student@dtu.ac.in');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  const code = page.getByLabel('6-digit code');
+  await code.focus();
+  // Copied from the email, with the space and line break around it. Inserted like a paste, so a maxLength would apply.
+  await page.keyboard.insertText('\n 123 456 ');
+  await expect(code).toHaveValue('123456');
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
+});
