@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { ThreadRow } from '@/components/ThreadRow';
 import { OnlineCount, PresenceBoard } from '@/components/shell/Shell';
 import { JoinBoard } from '@/components/thread/ThreadActions';
-import { boardHref } from '@/lib/routes';
+import { boardHref, canonicalSegment, withQuery } from '@/lib/routes';
 
 const TABS: [FeedTab, string][] = [
   ['hot', 'Hot'],
@@ -37,6 +37,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 
 export default async function BoardPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Search> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  if (canonicalSegment(slug) !== slug) redirect(withQuery(`/b/${canonicalSegment(slug)}`, sp)); // stored lowercase
   const { tab, limit } = feed(sp);
   const [{ me }, d] = await Promise.all([currentUser(), boardPage(slug, tab, limit)]);
   if (!d) notFound();

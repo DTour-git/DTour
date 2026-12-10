@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { agoLong, compact, currentHandle, flair, getDrafts, getSaved, n, yearLabel, monthYear } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { profilePage } from '@/lib/page-data';
+import { canonicalSegment, withQuery } from '@/lib/routes';
 import { NOINDEX, NOT_FOUND } from '@/lib/seo';
 import { Icon } from '@/components/Icon';
 import { Avatar, CmykNum, Seal, Tag } from '@/components/ui';
@@ -46,7 +47,9 @@ export default async function ProfilePage({
   params: Promise<{ handle: string }>;
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const [{ handle }, { tab = 'activity' }] = await Promise.all([params, searchParams]);
+  const [{ handle }, query] = await Promise.all([params, searchParams]);
+  if (canonicalSegment(handle) !== handle) redirect(withQuery(`/u/${canonicalSegment(handle)}`, query)); // "/u/@Priya" → "/u/priya"
+  const { tab = 'activity' } = query;
   const user = currentUser();
   // On your own profile, load saves and drafts as soon as your profile row says so, alongside the
   // rest of the profile's data rather than after it.

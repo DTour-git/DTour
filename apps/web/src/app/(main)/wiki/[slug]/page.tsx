@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { agoLong, atHandle, flair, headings, mediaImageUrl, parse, monthYear } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { articlePage } from '@/lib/page-data';
+import { canonicalSegment, withQuery } from '@/lib/routes';
 import { NOINDEX, NOT_FOUND, OPEN_GRAPH, preview } from '@/lib/seo';
 import { articleJsonLd, jsonLdScript } from '@/lib/structured-data';
 import { Icon } from '@/components/Icon';
@@ -39,7 +40,9 @@ export default async function ArticlePage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const [{ slug }, { tab: raw }] = await Promise.all([params, searchParams]);
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  if (canonicalSegment(slug) !== slug) redirect(withQuery(`/wiki/${canonicalSegment(slug)}`, query)); // stored lowercase
+  const { tab: raw } = query;
   const tab = TABS.find((t) => t === raw) ?? 'read';
   const [{ me }, d] = await Promise.all([currentUser(), articlePage(slug)]);
   if (!d) notFound();
