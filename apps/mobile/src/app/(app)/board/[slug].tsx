@@ -8,7 +8,7 @@ import { countLabel } from '@/lib/a11y';
 import { usePresence } from '@/lib/presence';
 import { T } from '@/components/T';
 import { Icon } from '@/components/Icon';
-import { AppBar, FlairTag, IconBtn, Pill, PillRow, Screen, rowRule, PrimaryBtn, LoadError } from '@/components/ui';
+import { AppBar, FlairTag, IconBtn, Pill, PillRow, Screen, rowRule, PrimaryBtn, LoadError, NotFound } from '@/components/ui';
 
 export default function Board() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -16,7 +16,16 @@ export default function Board() {
   const { online } = usePresence();
   const [tab, setTab] = useState<FeedTab>('hot');
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const { data, refreshing, refresh, error, reload } = useData(() => getBoard(supabase, slug, tab, limit), [slug, tab, limit]);
+  const { data, refreshing, refresh, error, reload, loaded } = useData(() => getBoard(supabase, slug, tab, limit), [slug, tab, limit]);
+  // getBoard() returns null for a board that doesn't exist (an old link, a typo), not an empty board.
+  if (!data)
+    return (
+      <Screen>
+        <AppBar />
+        <LoadError error={error} onRetry={reload} />
+        {loaded && !error && <NotFound>There’s no board here. It may have been renamed or removed.</NotFound>}
+      </Screen>
+    );
   return (
     <Screen>
       <AppBar
