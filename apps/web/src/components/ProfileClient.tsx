@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { changeHandle, deleteMyAccount, exportMyData, nextHandleChange, updateProfile, type ProfileRow } from '@dtour/shared';
+import { changeHandle, deleteMyAccount, exportMyData, nextHandleChange, updateProfile, type ProfileRow, shortDate } from '@dtour/shared';
 import { HandleHint } from './HandleHint';
 import { useHandleCheck } from '@/lib/useHandleCheck';
 import { supabaseBrowser } from '@/lib/supabase-browser';
@@ -211,7 +211,7 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
               </label>
               {locked ? (
                 <div className="dialog-body" style={{ marginTop: -6 }}>
-                  You can change your handle again on {locked.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.
+                  You can change your handle again on {shortDate(locked)}.
                 </div>
               ) : (
                 <>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, getWikiIndex, n, type Tone } from '@dtour/shared';
+import { colors, getWikiIndex, n, type Tone, monthYear } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { useData } from '@/lib/useData';
 import { T, Kicker } from '@/components/T';
@@ -12,7 +12,7 @@ export default function WikiIndex() {
   const router = useRouter();
   const [topic, setTopic] = useState<number | null>(null);
   const { data, refreshing, refresh, error, reload } = useData(() => getWikiIndex(supabase));
-  const checked = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : null);
+  const checked = (d: string | null) => (d ? monthYear(d) : null);
   return (
     <Screen>
       <AppBar

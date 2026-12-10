@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { agoLong, compact, currentHandle, flair, getDrafts, getSaved, n, yearLabel } from '@dtour/shared';
+import { agoLong, compact, currentHandle, flair, getDrafts, getSaved, n, yearLabel, monthYear } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { profilePage } from '@/lib/page-data';
 import { NOINDEX, NOT_FOUND } from '@/lib/seo';
@@ -76,7 +76,7 @@ export default async function ProfilePage({
         ] as [string, string][])
       : []),
   ];
-  const joined = new Date(p.created_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+  const joined = monthYear(p.created_at);
 
   return (
     <>

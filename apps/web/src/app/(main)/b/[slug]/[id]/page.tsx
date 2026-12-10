@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { agoLong, libraryPath, n, sortReplies } from '@dtour/shared';
+import { agoLong, libraryPath, n, sortReplies, monthYear } from '@dtour/shared';
 import { currentUser } from '@/lib/supabase-server';
 import { threadPage } from '@/lib/page-data';
 import { NOINDEX, NOT_FOUND, preview } from '@/lib/seo';
@@ -242,8 +242,7 @@ export default async function ThreadPage({
             </Link>
             <div style={{ fontSize: 13, color: 'var(--color-neutral-700)', marginTop: 4 }}>
               {d.wiki.editor_count} editors
-              {d.wiki.checked_at &&
-                ` · checked ${new Date(d.wiki.checked_at).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}`}
+              {d.wiki.checked_at && ` · checked ${monthYear(d.wiki.checked_at)}`}
             </div>
           </div>
         )}

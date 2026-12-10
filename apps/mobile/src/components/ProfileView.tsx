@@ -17,6 +17,7 @@ import {
   updateProfile,
   yearLabel,
   flair,
+  shortDate,
 } from '@dtour/shared';
 import { HandleHint } from './HandleHint';
 import { useHandleCheck } from '@/lib/useHandleCheck';
@@ -489,7 +490,7 @@ function EditProfile({
         </View>
         {locked ? (
           <T size={12.5} color={colors.neutral700}>
-            You can change your handle again on {locked.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.
+            You can change your handle again on {shortDate(locked)}.
           </T>
         ) : (
           <>
