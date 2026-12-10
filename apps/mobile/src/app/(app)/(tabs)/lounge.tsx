@@ -18,6 +18,7 @@ import {
   unreadCounts,
   type LoungeMessage,
   type ReportTarget,
+  openRoom,
 } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { useMe, useRequireMe } from '@/lib/auth';
@@ -42,7 +43,8 @@ export default function Lounge() {
   const [msgError, setMsgError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const params = useLocalSearchParams<{ room?: string }>();
-  const [room, setRoom] = useState(params.room ?? 'global');
+  const [picked, setRoom] = useState(params.room ?? 'global');
+  const room = openRoom(rooms, picked);
   useEffect(() => {
     if (params.room) setRoom(params.room); // eslint-disable-line react-hooks/set-state-in-effect
   }, [params.room]);

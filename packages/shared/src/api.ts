@@ -1937,6 +1937,16 @@ export async function getDrafts(sb: DB) {
 }
 
 // ── Lounge ────────────────────────────────────────────────────────────────
+/**
+ * The room to show for a requested one. A link can name a room that's gone or never existed (an old
+ * notification, a hand-typed ?room=): that opens the first room instead of an empty one where sending
+ * fails. Until the rooms have loaded, the requested room is trusted.
+ */
+export function openRoom(rooms: { slug: string }[] | null | undefined, wanted: string | null | undefined): string {
+  const pick = wanted || 'global';
+  if (!rooms?.length || rooms.some((r) => r.slug === pick)) return pick;
+  return rooms[0].slug;
+}
 export interface LoungeMessage {
   id: number;
   room_slug: string;
