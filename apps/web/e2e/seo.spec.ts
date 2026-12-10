@@ -213,6 +213,20 @@ test('pages ask the browser to open the Supabase connection early', async ({ req
   expect(link).toContain(`<${origin}>; rel=preconnect; crossorigin`);
 });
 
+test('mixed-case and @ addresses redirect to the page, keeping the query', async ({ page }) => {
+  for (const [from, to] of [
+    ['/u/@E2E.Student', '/u/e2e.student'],
+    ['/u/%40e2e.student?tab=threads', '/u/e2e.student?tab=threads'],
+    ['/b/Academics?tab=new', '/b/academics?tab=new'],
+    ['/wiki/Fresher-Survival-Guide-First-30-Days', '/wiki/fresher-survival-guide-first-30-days'],
+  ]) {
+    await page.goto(from);
+    // The page streams behind its loading screen, so the redirect lands on the client.
+    await expect(page, from).toHaveURL((u) => u.pathname + u.search === to);
+    await expect(page.getByText('This page went missing.')).toHaveCount(0);
+  }
+});
+
 test('a link with a broken %-escape gets the not-found page, not a server error', async ({ page, request }) => {
   for (const path of ['/wiki/%E0%A4', '/u/%ZZ', '/b/coe-sem-3/%E0%A4', '/library/subject/%E0%A4', '/t/%E0%A4']) {
     expect((await request.get(path)).status(), path).toBe(404);
