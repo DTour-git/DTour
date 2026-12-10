@@ -798,7 +798,9 @@ export async function postReply(
 
 // ── Editing and deleting your own posts ───────────────────────────────────
 export async function editThread(sb: DB, id: number, patch: { title: string; body: string }) {
+  const before = await sb.from('threads').select('body').eq('id', id).maybeSingle();
   must(await sb.from('threads').update({ title: patch.title.trim(), body: patch.body.trim() }).eq('id', id).select('id').single());
+  await removeUnusedMedia(sb, [before.data?.body]);
 }
 /** The media files ("<user id>/<file>") that texts point at: image markdown, covers, posters. */
 export function mediaPaths(texts: (string | null | undefined)[]): string[] {
@@ -810,17 +812,21 @@ export function mediaPaths(texts: (string | null | undefined)[]): string[] {
   return [...found];
 }
 /**
- * After a delete: removes the signed-in member's images that the deleted rows showed and nothing left on
- * DTour uses (my_unused_media(), as account deletion does), so a deleted post's photo stops being public.
- * Someone else's images are never touched (storage RLS), and an image still shown elsewhere stays. Best
- * effort: the delete has already happened, so a failure here is not reported to the member.
+ * After a delete, or an edit that took images out: removes the signed-in member's images that the old
+ * text showed and nothing left on DTour uses (my_unused_media(), as account deletion does), so a deleted
+ * photo stops being public. Someone else's images are never touched (storage RLS), and an image still
+ * shown elsewhere, or kept in one of the member's drafts, stays. Best effort: the write has already
+ * happened, so a failure here is not reported to the member.
  */
 async function removeUnusedMedia(sb: DB, texts: (string | null | undefined)[]) {
   const used = mediaPaths(texts);
   if (!used.length) return;
   try {
-    const unused = new Set(must(await sb.rpc('my_unused_media')) as unknown as string[]);
-    const gone = used.filter((p) => unused.has(p));
+    const [unusedRes, draftsRes] = await Promise.all([sb.rpc('my_unused_media'), sb.from('drafts').select('body')]);
+    const unused = new Set(must(unusedRes) as unknown as string[]);
+    // my_unused_media() doesn't look at drafts: account deletion removes them anyway.
+    const inDrafts = new Set(mediaPaths(must(draftsRes).map((d) => d.body)));
+    const gone = used.filter((p) => unused.has(p) && !inDrafts.has(p));
     if (gone.length) await sb.storage.from('media').remove(gone);
   } catch {
     // Left for a later delete, or account deletion, to clear.
@@ -834,7 +840,9 @@ export async function deleteThread(sb: DB, id: number) {
   );
 }
 export async function editReply(sb: DB, id: number, body: string) {
+  const before = await sb.from('replies').select('body').eq('id', id).maybeSingle();
   must(await sb.from('replies').update({ body: body.trim() }).eq('id', id).select('id').single());
+  await removeUnusedMedia(sb, [before.data?.body]);
 }
 /** Removes the reply, or blanks it to "[deleted]" when others replied under it. */
 export async function deleteReply(sb: DB, id: number) {
@@ -1977,7 +1985,9 @@ export async function sendLoungeMessage(sb: DB, room: string, userId: string, bo
   return must(await sb.from('lounge_messages').insert({ room_slug: room, author_id: userId, body: body.trim() }).select('id').single()).id;
 }
 export async function editLoungeMessage(sb: DB, id: number, body: string) {
+  const before = await sb.from('lounge_messages').select('body').eq('id', id).maybeSingle();
   must(await sb.from('lounge_messages').update({ body: body.trim() }).eq('id', id).select('id').single());
+  await removeUnusedMedia(sb, [before.data?.body]);
 }
 /** Turns your own Lounge message into a thread in a board. Returns the new thread's id. */
 export async function promoteLoungeMessage(sb: DB, messageId: number, boardId: string, title: string) {
