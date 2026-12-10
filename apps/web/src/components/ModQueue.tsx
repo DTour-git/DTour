@@ -38,13 +38,20 @@ export function ModQueue({
   const [open, setOpen] = useState<string | null>(null);
   const [suspending, setSuspending] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  // The item whose decision is being saved: its buttons are off until it lands, so a double click
+  // can't approve, reject or remove twice.
+  const [busy, setBusy] = useState<string | null>(null);
   const act = async (key: string, fn: () => Promise<void>, msg: string) => {
+    if (busy) return;
+    setBusy(key);
     try {
       await fn();
       toast(msg);
       router.refresh();
     } catch (e) {
       toast((e as Error).message);
+    } finally {
+      setBusy(null);
     }
     setOpen(null);
   };
@@ -58,10 +65,14 @@ export function ModQueue({
         onChange={(e) => setNotes({ ...notes, [k]: e.target.value })}
         style={{ flex: 1, minWidth: 200, height: 38 }}
       />
-      <button className="btn btn-secondary" onClick={() => act(k, onReject, 'Rejected — the author has been notified.')}>
+      <button
+        className="btn btn-secondary"
+        disabled={busy === k}
+        onClick={() => act(k, onReject, 'Rejected — the author has been notified.')}
+      >
         Reject
       </button>
-      <button className="btn btn-primary" onClick={() => act(k, onApprove, 'Approved — it’s live.')}>
+      <button className="btn btn-primary" disabled={busy === k} onClick={() => act(k, onApprove, 'Approved — it’s live.')}>
         Approve
       </button>
     </div>
@@ -124,12 +135,14 @@ export function ModQueue({
               )}
               <button
                 className="btn btn-secondary"
+                disabled={busy === r.key}
                 onClick={() => act(r.key, () => resolveReport(supabaseBrowser(), r.ids[0], false), 'Report dismissed.')}
               >
                 Keep it up
               </button>
               <button
                 className="btn btn-primary"
+                disabled={busy === r.key}
                 onClick={() =>
                   confirm('Remove this post for everyone?') &&
                   act(r.key, () => resolveReport(supabaseBrowser(), r.ids[0], true), 'Removed.')
