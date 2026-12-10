@@ -149,8 +149,18 @@ jobs:
       - name: Database tests (pgTAP)
         run: npm run test:db
 
+      # --with-deps installs system packages through apt. When the runner's package lists are stale or a
+      # mirror hiccups ("Unable to locate package fonts-…"), refresh them and try again instead of failing
+      # the whole job before a single test runs.
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get update -qq && npx playwright install --with-deps chromium && break
+            echo "::warning::Chromium install failed (attempt $attempt)."
+            [ "$attempt" -lt 3 ] || exit 1
+            sleep 15
+          done
         working-directory: apps/web
       - name: Browser tests (Playwright)
         run: npm run test:e2e
