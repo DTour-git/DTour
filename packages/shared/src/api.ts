@@ -354,21 +354,36 @@ export async function listThreads(
     branch?: string | null;
   },
 ) {
-  let q = sb.from('threads').select(`${THREAD_SELECT},poll_options(votes)`);
-  if (opts.excludeNews) q = q.neq('kind', 'news');
-  if (opts.categoryId) q = q.eq('board.category_id', opts.categoryId);
-  if (opts.boardIds) q = q.in('board_id', opts.boardIds);
+  const base = () => {
+    let q = sb.from('threads').select(`${THREAD_SELECT},poll_options(votes)`);
+    if (opts.excludeNews) q = q.neq('kind', 'news');
+    if (opts.categoryId) q = q.eq('board.category_id', opts.categoryId);
+    if (opts.boardIds) q = q.in('board_id', opts.boardIds);
+    return q;
+  };
+  const cards = (data: unknown) => withPollPct(data as ThreadCard[]).map((t) => withAuthor(t));
   const tab = opts.tab ?? 'hot';
+  const limit = opts.limit ?? 20;
+  if (tab === 'hot') {
+    // Hot ranks by votes and replies decayed by age, which the database can't sort by. Candidates are the
+    // top threads by score *and* the newest ones: from score alone, a new thread could never get in until
+    // it out-scored the all-time best, so Hot was really "Top, all time".
+    const pool = Math.max(limit, 40);
+    const [top, recent] = await Promise.all([
+      base().order('score', { ascending: false }).order('created_at', { ascending: false }).limit(pool),
+      base().order('created_at', { ascending: false }).limit(pool),
+    ]);
+    const byId = new Map<number, ThreadCard>();
+    for (const t of [...cards(must(top)), ...cards(must(recent))]) byId.set(t.id, t);
+    return [...byId.values()].sort((a, b) => hotness(b) - hotness(a)).slice(0, limit);
+  }
+  let q = base();
   if (tab === 'new') q = q.order('created_at', { ascending: false });
   else if (tab === 'top') q = q.gte('created_at', new Date(Date.now() - 7 * 864e5).toISOString()).order('score', { ascending: false });
   else if (tab === 'branch' && opts.branch) {
     q = q.or(`tags.cs.{${opts.branch}},title.ilike.%${opts.branch}%`).order('score', { ascending: false });
   } else q = q.order('score', { ascending: false }).order('created_at', { ascending: false });
-  const limit = opts.limit ?? 20;
-  let rows = withPollPct(must(await q.limit(tab === 'hot' ? Math.max(limit, 40) : limit)) as unknown as ThreadCard[]).map((t) =>
-    withAuthor(t),
-  );
-  if (tab === 'hot') rows = rows.sort((a, b) => hotness(b) - hotness(a)).slice(0, limit);
+  const rows = cards(must(await q.limit(limit)));
   return rows;
 }
 
