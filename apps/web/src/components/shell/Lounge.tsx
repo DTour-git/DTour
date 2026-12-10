@@ -154,7 +154,7 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
   const loadOlder = async () => {
     const first = msgs.find((m) => m.id > 0);
     if (!first) return;
-    const older = await getLoungeMessages(supabaseBrowser(), room, 60, first.created_at);
+    const older = await getLoungeMessages(supabaseBrowser(), room, 60, first);
     keepScroll.current = list.current ? list.current.scrollHeight - list.current.scrollTop : null;
     setMsgs((cur) => [...older.filter((o) => !cur.some((c) => c.id === o.id)), ...cur]);
     setHasOlder(older.length >= 60);

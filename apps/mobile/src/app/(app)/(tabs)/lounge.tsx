@@ -328,7 +328,7 @@ export default function Lounge() {
                   if (!first) return;
                   let older;
                   try {
-                    older = await getLoungeMessages(supabase, room, 60, first.created_at);
+                    older = await getLoungeMessages(supabase, room, 60, first);
                   } catch (e) {
                     Alert.alert('Could not load earlier messages', (e as Error).message);
                     return;

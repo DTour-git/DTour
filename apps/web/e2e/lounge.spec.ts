@@ -1,5 +1,6 @@
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
-import { adminInsert, cleanup, signIn } from './helpers';
+import { getLoungeMessages } from '@dtour/shared';
+import { adminInsert, cleanup, signIn, signInClient } from './helpers';
 
 // The Lounge as more than one person sees it: a message a student sends shows up
 // live for another student and for a visitor, rooms keep their messages apart,
@@ -157,4 +158,31 @@ test('a link to a room that is gone opens the first room instead', async ({ page
   const lounge = page.getByRole('dialog', { name: 'Lounge' });
   await expect(lounge.getByRole('tab', { name: '#global' })).toHaveAttribute('aria-selected', 'true');
   await expect(lounge.getByRole('tab', { selected: true })).toHaveCount(1);
+});
+
+test('loading older messages shows every message, even ones sent at the same moment', async () => {
+  const marker = `e2e same-moment ${Date.now()}`;
+  // Five messages with one timestamp, older than anything else in the room, so they are the room's first page back.
+  const at = '2000-01-01T00:00:00+00:00';
+  await adminInsert(
+    'lounge_messages',
+    Array.from({ length: 5 }, (_, i) => ({
+      room_slug: 'global',
+      author_id: '00000000-0000-4000-8000-00000000e2e1',
+      body: `${marker} ${i}`,
+      created_at: at,
+    })),
+  );
+  try {
+    const sb = await signInClient();
+    const seen: string[] = [];
+    let page = await getLoungeMessages(sb, 'global', 2, { created_at: '2000-01-01T00:00:01+00:00', id: 0 });
+    while (page.length) {
+      seen.unshift(...page.map((m) => m.body));
+      page = await getLoungeMessages(sb, 'global', 2, page[0]);
+    }
+    expect(seen.filter((b) => b.startsWith(marker)).sort()).toEqual(Array.from({ length: 5 }, (_, i) => `${marker} ${i}`));
+  } finally {
+    await cleanup('lounge_messages', `body=like.${encodeURIComponent(`${marker}*`)}`);
+  }
 });
