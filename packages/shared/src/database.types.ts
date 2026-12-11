@@ -2464,6 +2464,18 @@ export type Database = {
       }
       board_path: { Args: { p_board: string }; Returns: string }
       can_post_as: { Args: { p_society: string }; Returns: boolean }
+      create_wiki_article: {
+        Args: {
+          p_board?: string
+          p_body: string
+          p_category?: number
+          p_cover?: string
+          p_dek?: string
+          p_slug: string
+          p_title: string
+        }
+        Returns: string
+      }
       current_handle: { Args: { p_handle: string }; Returns: string }
       delete_my_account: {
         Args: Record<PropertyKey, never>
