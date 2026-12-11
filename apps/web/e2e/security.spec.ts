@@ -20,6 +20,17 @@ test('pages send the security headers', async ({ request }) => {
   }
 });
 
+test('the browser understands every Permissions-Policy entry', async ({ page }) => {
+  // An entry Chrome doesn't know (the retired `browsing-topics`) logs a warning on every page.
+  const warnings: string[] = [];
+  page.on('console', (m) => {
+    if (m.text().includes('Permissions-Policy')) warnings.push(m.text());
+  });
+  await page.goto('/boards');
+  await page.waitForLoadState('networkidle');
+  expect(warnings).toEqual([]);
+});
+
 test('the session cookies are Secure and SameSite=Lax', async ({ page }) => {
   await signIn(page);
   // The browser client refreshes the session too; give it a page that uses it.

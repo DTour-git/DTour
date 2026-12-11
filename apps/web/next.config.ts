@@ -11,11 +11,13 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 // - The full Content Security Policy needs a nonce per page, so proxy.ts sets it
 //   (src/lib/csp.ts). This `frame-ancestors` one also covers what the proxy skips.
 // - Permissions-Policy turns off browser features DTour never uses (camera,
-//   microphone, location, payments, device access, ad topics), for the site and
+//   microphone, location, payments, device access), for the site and
 //   anything it ever embeds, so injected or third-party code can't ask for them.
 //   Copying links (the Share button) stays allowed for the site itself; sharing
 //   is same-origin by default (Chrome doesn't know a `web-share` entry).
-//   Photo uploads use a file input, which needs none of these.
+//   Photo uploads use a file input, which needs none of these. Only list
+//   features Chrome still knows: an unknown one (like `browsing-topics`, from
+//   the retired Topics API) logs a warning on every page.
 // - Cross-Origin-Opener-Policy keeps a page DTour opens (a library file in a new
 //   tab) or that opens DTour from getting a handle on its window. Google sign-in
 //   is a full-page redirect, not a popup, so nothing relies on that handle.
@@ -30,7 +32,6 @@ const PERMISSIONS_POLICY = [
   'bluetooth=()',
   'midi=()',
   'display-capture=()',
-  'browsing-topics=()',
   'clipboard-write=(self)',
 ].join(', ');
 
