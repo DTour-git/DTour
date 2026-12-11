@@ -112,3 +112,26 @@ test('clicking Save draft twice keeps one draft', async ({ page }) => {
   await expect(save).toBeEnabled();
   expect(await adminSelect('drafts', `user_id=eq.${STUDENT}&title=eq.${encodeURIComponent(title)}&select=id`)).toHaveLength(1);
 });
+
+test('Post waits for a photo that is still uploading into the text', async ({ page }) => {
+  await signIn(page, 'e2e.student', '/new');
+  await page.getByLabel('Title', { exact: true }).fill(`${marker} photo`);
+  // Hold the upload, and answer it without storing anything once released.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/storage/v1/object/media/**', async (route) => {
+    await held;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ Key: 'media/x.jpg', Id: randomUUID() }) });
+  });
+  // A 1×1 PNG.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await page.locator(`input[type="file"][accept*="image/"]`).first().setInputFiles({ name: 'cat.png', mimeType: 'image/png', buffer: png });
+  const post = page.getByRole('button', { name: /Post|Uploading photo/ });
+  await expect(post).toHaveText(/Uploading photo…/);
+  await expect(post).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+  release();
+  await expect(post).toHaveText('Post');
+  await expect(post).toBeEnabled();
+  await expect(page.locator('#post-body')).toHaveValue(/!\[cat\]\(.+\)/);
+});
