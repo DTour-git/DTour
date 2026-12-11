@@ -1690,8 +1690,10 @@ export async function searchSubjects(sb: DB, q: string) {
 export async function downloadItem(sb: DB, itemId: number): Promise<string | null> {
   const path = must(await sb.rpc('record_download', { p_item: itemId }));
   if (!path) return null;
-  const { data } = await sb.storage.from('library').createSignedUrl(path, 600, { download: true });
-  return data?.signedUrl ?? null;
+  // null means a demo file with nothing stored; a stored file whose link can't be made is an error.
+  const { data, error } = await sb.storage.from('library').createSignedUrl(path, 600, { download: true });
+  if (error || !data?.signedUrl) throw new Error('Couldn’t prepare the download — try again.');
+  return data.signedUrl;
 }
 
 export async function uploadLibraryItem(
