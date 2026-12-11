@@ -590,9 +590,15 @@ async function boardAncestors(sb: DB, id: string, all?: BoardRow[]) {
   return out;
 }
 
+/** Joins or leaves a board. Throws when the database refuses; joining twice is fine. */
 export async function setBoardJoined(sb: DB, boardId: string, userId: string, join: boolean) {
-  if (join) await sb.from('board_members').insert({ board_id: boardId, user_id: userId });
-  else await sb.from('board_members').delete().eq('board_id', boardId).eq('user_id', userId);
+  if (join)
+    must(
+      await sb
+        .from('board_members')
+        .upsert({ board_id: boardId, user_id: userId }, { onConflict: 'board_id,user_id', ignoreDuplicates: true }),
+    );
+  else must(await sb.from('board_members').delete().eq('board_id', boardId).eq('user_id', userId));
 }
 
 /** Who wrote a thread's accepted answer, for "Answered by …": the society it was posted as, else "@handle". */
@@ -789,9 +795,16 @@ export async function voteThread(sb: DB, id: number, value: -1 | 0 | 1) {
 export async function voteReply(sb: DB, id: number, value: -1 | 0 | 1) {
   return must(await sb.rpc('set_reply_vote', { p_reply: id, p_value: value }));
 }
+/**
+ * Saves a thread or takes it out of saved. Throws when the database refuses (the callers put the
+ * button back and say why); before, a failed save looked like it worked. Saving twice is fine.
+ */
 export async function setSaved(sb: DB, threadId: number, userId: string, save: boolean) {
-  if (save) await sb.from('saves').insert({ thread_id: threadId, user_id: userId });
-  else await sb.from('saves').delete().eq('thread_id', threadId).eq('user_id', userId);
+  if (save)
+    must(
+      await sb.from('saves').upsert({ thread_id: threadId, user_id: userId }, { onConflict: 'user_id,thread_id', ignoreDuplicates: true }),
+    );
+  else must(await sb.from('saves').delete().eq('thread_id', threadId).eq('user_id', userId));
 }
 export async function acceptReply(sb: DB, threadId: number, replyId: number | null) {
   must(await sb.rpc('accept_reply', { p_thread: threadId, p_reply: replyId as number }));
