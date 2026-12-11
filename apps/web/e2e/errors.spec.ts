@@ -7,6 +7,7 @@ async function expectNotFound(page: Page, path: string) {
   const res = await page.goto(path);
   expect(res?.status(), path).toBeLessThan(500);
   await expect(page.getByRole('heading', { name: MISSING }), path).toBeVisible();
+  await expect(page, path).toHaveTitle('Page not found · DTour');
   // Inside the shell: the main site's section nav is still there.
   await expect(page.getByRole('link', { name: 'Browse the boards' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
