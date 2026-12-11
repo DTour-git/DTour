@@ -651,7 +651,7 @@ function Poll({
     setOpts(opts.map((o) => ({ ...o, votes: o.votes + (o.id === id ? 1 : 0) - (o.id === sel ? 1 : 0) })));
     setSel(id);
     try {
-      await votePoll(supabase, threadId, id, u.id);
+      await votePoll(supabase, threadId, id);
     } catch (e) {
       // Show the poll as it really is, not with a vote that wasn't counted.
       setOpts(before.opts);

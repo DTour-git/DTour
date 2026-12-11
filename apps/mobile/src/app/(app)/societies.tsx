@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, getSocietyBoard, n, POST_KIND_LABEL, postKindTone, toggleRsvp } from '@dtour/shared';
+import { colors, getSocietyBoard, n, POST_KIND_LABEL, postKindTone, setRsvp } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { useMe, useRequireMe } from '@/lib/auth';
 import { useData } from '@/lib/useData';
@@ -36,7 +36,7 @@ export default function Societies() {
       myRsvps: mine,
       posts: data.posts.map((p) => (p.id === id ? { ...p, rsvp_count: p.rsvp_count + (going ? -1 : 1) } : p)),
     });
-    await toggleRsvp(supabase, id).catch((e) => {
+    await setRsvp(supabase, id, !going).catch((e) => {
       refresh();
       Alert.alert('Could not update your RSVP', (e as Error).message);
     });

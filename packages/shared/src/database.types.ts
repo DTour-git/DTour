@@ -2597,9 +2597,22 @@ export type Database = {
         }
       }
       search_total: { Args: { p_kind?: string }; Returns: number }
+      set_heart: {
+        Args: { p_hearted: boolean; p_place: number }
+        Returns: boolean
+      }
+      set_poll_vote: {
+        Args: { p_option: number; p_thread: number }
+        Returns: undefined
+      }
       set_reply_vote: {
         Args: { p_reply: number; p_value: number }
         Returns: number
+      }
+      set_rsvp: { Args: { p_going: boolean; p_post: number }; Returns: boolean }
+      set_team_request: {
+        Args: { p_requested: boolean; p_team: number }
+        Returns: boolean
       }
       set_thread_vote: {
         Args: { p_thread: number; p_value: number }

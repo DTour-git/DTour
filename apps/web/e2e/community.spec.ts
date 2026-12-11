@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { adminInsert, cleanup, signIn } from './helpers';
+import { adminInsert, adminSelect, cleanup, signIn } from './helpers';
 
 // #10: the community flows that involve a second account: wiki review, reports,
 // Team Up, society RSVPs, the Lounge and the notification bell. The student is
@@ -136,7 +136,7 @@ test('RSVPing to a society event toggles and the count follows', async ({ page }
     ['true', '1 going'],
     ['false', '0 going'],
   ]) {
-    const done = page.waitForResponse((r) => r.url().includes('/rpc/toggle_rsvp') && r.ok());
+    const done = page.waitForResponse((r) => r.url().includes('/rpc/set_rsvp') && r.ok());
     await rsvp.click();
     await done;
     await page.reload();
@@ -213,4 +213,29 @@ test('the notification bell says when it could not load, and tries again', async
   await panel.getByRole('button', { name: 'try again' }).click();
   await expect(panel.getByRole('alert')).toHaveCount(0);
   await expect(panel.getByText(/Nothing yet|@/).first()).toBeVisible();
+});
+
+test('"I\'m going" on a page left open keeps an RSVP made elsewhere instead of cancelling it', async ({ page }) => {
+  const title = `${prefix} stale rsvp`;
+  await adminInsert('society_posts', {
+    society_id: OAT_SOCIETY,
+    kind: 'event',
+    title,
+    body: 'Open to all.',
+    when_label: 'soon',
+    rsvp_count: 0,
+  });
+  const [p] = await adminSelect<{ id: number }>('society_posts', `title=eq.${encodeURIComponent(title)}&select=id`);
+
+  await signIn(page, 'e2e.student', '/societies');
+  const post = page.getByRole('main').getByText(title, { exact: true }).locator('..');
+  const rsvp = post.getByRole('button', { name: /RSVP|Going/ });
+  await expect(rsvp).toHaveAttribute('aria-pressed', 'false');
+  // RSVP'd in another tab (or on the phone) while this page stayed open.
+  await adminInsert('rsvps', { post_id: p.id, user_id: STUDENT });
+
+  const done = page.waitForResponse((r) => r.url().includes('/rpc/set_rsvp') && r.ok());
+  await rsvp.click();
+  await done;
+  expect(await adminSelect('rsvps', `post_id=eq.${p.id}&user_id=eq.${STUDENT}&select=post_id`)).toHaveLength(1);
 });

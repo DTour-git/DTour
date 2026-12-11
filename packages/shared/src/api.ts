@@ -1031,9 +1031,9 @@ export async function openReportCount(sb: DB) {
 export async function resolveReport(sb: DB, reportId: number, remove: boolean) {
   must(await sb.rpc('resolve_report', { p_report: reportId, p_remove: remove }));
 }
-export async function votePoll(sb: DB, threadId: number, optionId: number, userId: string) {
-  await sb.from('poll_votes').delete().eq('thread_id', threadId).eq('user_id', userId);
-  must(await sb.from('poll_votes').insert({ thread_id: threadId, option_id: optionId, user_id: userId }));
+/** Votes, or moves your vote to another option, in one step: a failure leaves your earlier vote as it was. */
+export async function votePoll(sb: DB, threadId: number, optionId: number) {
+  must(await sb.rpc('set_poll_vote', { p_thread: threadId, p_option: optionId }));
 }
 
 // ── Composer ──────────────────────────────────────────────────────────────
@@ -1803,8 +1803,9 @@ export async function getSocietyBoard(sb: DB, userId: string | null, kind?: stri
   };
 }
 
-export async function toggleRsvp(sb: DB, postId: number) {
-  return must(await sb.rpc('toggle_rsvp', { p_post: postId }));
+/** RSVPs or cancels: sets the state asked for, so a stale page or a second tap can't flip it the wrong way. */
+export async function setRsvp(sb: DB, postId: number, going: boolean) {
+  return must(await sb.rpc('set_rsvp', { p_post: postId, p_going: going }));
 }
 
 // ── Team Up ───────────────────────────────────────────────────────────────
@@ -1881,8 +1882,9 @@ export function matchesSkills(team: TeamCard, skills: string[]) {
   return team.team_roles.some((r) => !r.filled && s.some((k) => r.name.toLowerCase().includes(k) || k.includes(r.name.toLowerCase())));
 }
 
-export async function toggleTeamRequest(sb: DB, teamId: number) {
-  return must(await sb.rpc('toggle_team_request', { p_team: teamId }));
+/** Sends or withdraws a request to join a team (refused once the owner has answered it). */
+export async function setTeamRequest(sb: DB, teamId: number, requested: boolean) {
+  return must(await sb.rpc('set_team_request', { p_team: teamId, p_requested: requested }));
 }
 /** Team owners accept (optionally filling an open role) or decline a request. */
 export async function reviewTeamRequest(sb: DB, i: { teamId: number; userId: string; accept: boolean; roleId?: number | null }) {
@@ -1908,8 +1910,9 @@ export async function getPlaces(sb: DB, userId: string | null) {
   };
 }
 
-export async function toggleHeart(sb: DB, placeId: number) {
-  return must(await sb.rpc('toggle_heart', { p_place: placeId }));
+/** Hearts a place or takes the heart back. */
+export async function setHeart(sb: DB, placeId: number, hearted: boolean) {
+  return must(await sb.rpc('set_heart', { p_place: placeId, p_hearted: hearted }));
 }
 
 export async function recommendPlace(
