@@ -187,6 +187,23 @@ test('loading older messages shows every message, even ones sent at the same mom
   }
 });
 
+test('Escape while editing a message cancels the edit and keeps the Lounge open', async ({ page }) => {
+  const text = `${prefix} escape`;
+  await adminInsert('lounge_messages', { room_slug: 'global', author_id: '00000000-0000-4000-8000-00000000e2e1', body: text });
+  await signIn(page, 'e2e.student', '/lounge');
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
+  await lounge.locator('.lounge-msg').filter({ hasText: text }).getByRole('button', { name: 'Edit' }).click();
+  await lounge.getByLabel('Edit message').fill(`${text} not saved`);
+  await lounge.getByLabel('Edit message').press('Escape');
+  await expect(lounge.getByLabel('Edit message')).toHaveCount(0);
+  await expect(lounge).toBeVisible();
+  await expect(lounge.getByText(text, { exact: true })).toBeVisible();
+
+  // A second Escape, with nothing being edited, still closes the drawer.
+  await page.keyboard.press('Escape');
+  await expect(lounge).toHaveCount(0);
+});
+
 test('earlier messages that fail to load say so, and load when tried again', async ({ page }) => {
   // A full first page (60) and one more, so "Load earlier messages" shows and its page holds the first.
   const base = Date.now() - 61_000;
@@ -213,11 +230,16 @@ test('earlier messages that fail to load say so, and load when tried again', asy
   await more.click();
   await expect(page.getByText('Couldn’t load earlier messages — try again.')).toBeVisible();
   await expect(more).toBeEnabled();
-  await expect(lounge.getByText(`${prefix} older 00`)).toHaveCount(0);
 
+  // Rows inserted just before the page opened can still arrive over the live connection, so
+  // check the request rather than which messages are on screen.
   offline = false;
+  const earlier = page.waitForResponse(
+    (r) => new URL(r.url()).pathname.endsWith('/rest/v1/lounge_messages') && new URL(r.url()).searchParams.has('or'),
+  );
   await more.click();
-  await expect(lounge.getByText(`${prefix} older 00`)).toBeVisible();
+  expect((await earlier).ok()).toBe(true);
+  await expect(page.getByText('Couldn’t load earlier messages — try again.')).toHaveCount(0, { timeout: 10_000 });
 });
 
 test('an edit that fails to save puts the message back and keeps the new wording', async ({ page }) => {

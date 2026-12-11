@@ -350,6 +350,10 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
                   onChange={(e) => setEditing({ id: m.id, body: e.target.value })}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') {
+                      // Cancels the edit only. The drawer closes on an Escape nobody handled
+                      // (useDialog skips a prevented one); stopping propagation isn't enough, as
+                      // React and the drawer both listen on the document.
+                      e.preventDefault();
                       e.stopPropagation();
                       setEditing(null);
                     }
