@@ -398,7 +398,9 @@ function FileRow({ it }: { it: FileItem }) {
     try {
       const { downloadItem } = await import('@dtour/shared');
       const url = await downloadItem(supabaseBrowser(), it.id);
-      if (url) window.open(url, '_blank');
+      // The link answers with a download (Content-Disposition: attachment), so following it keeps
+      // this page. window.open after an await is no longer a click, and Safari blocks it as a popup.
+      if (url) window.location.assign(url);
       else toast('This is a demo file — real uploads download here.');
     } catch (e) {
       toast((e as Error).message);
