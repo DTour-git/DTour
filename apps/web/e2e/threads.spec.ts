@@ -250,3 +250,46 @@ test('saving a reply edit disables Save until it lands', async ({ page }) => {
     await cleanup('threads', `id=eq.${t.id}`);
   }
 });
+
+test('saving or deleting a thread disables its button until it lands', async ({ page }) => {
+  const title = `${prefix} busy thread`;
+  await adminInsert('threads', { board_id: CAMPUS_BUZZ, author_id: STUDENT, title, body: 'Edit me, then delete me.' });
+  const [t] = await adminSelect<{ id: number }>('threads', `title=eq.${encodeURIComponent(title)}&select=id`);
+  try {
+    await signIn(page, 'e2e.student', `/t/${t.id}`);
+    // Hold every write to the thread, as on a slow connection.
+    let release!: () => void;
+    let held = new Promise<void>((r) => (release = r));
+    const writes = { PATCH: 0, DELETE: 0 };
+    await page.route('**/rest/v1/threads*', async (route) => {
+      const method = route.request().method();
+      if (method === 'PATCH' || method === 'DELETE') {
+        writes[method]++;
+        await held;
+      }
+      await route.continue();
+    });
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit thread' });
+    await dialog.getByLabel('Title').fill(`${title} edited`);
+    await dialog.getByRole('button', { name: 'Save' }).dblclick();
+    await expect.poll(() => writes.PATCH).toBe(1);
+    await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    release();
+    await expect(page.getByRole('heading', { level: 1, name: `${title} edited` })).toBeVisible();
+    expect(writes.PATCH).toBe(1);
+
+    held = new Promise<void>((r) => (release = r));
+    page.once('dialog', (d) => d.accept());
+    const del = page.getByRole('button', { name: 'Delete' });
+    await del.click();
+    await expect.poll(() => writes.DELETE).toBe(1);
+    await expect(del).toBeDisabled();
+    release();
+    await expect(page).toHaveURL(/\/b\/campus-buzz$/);
+    expect(writes.DELETE).toBe(1);
+  } finally {
+    await cleanup('threads', `id=eq.${t.id}`);
+  }
+});

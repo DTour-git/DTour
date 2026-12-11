@@ -24,9 +24,25 @@ test('a student can delete a place they added', async ({ page }) => {
     .filter({ has: page.getByRole('button', { name: 'Delete' }) })
     .last();
   await expect(card).toBeVisible();
+  // Hold the delete, as on a slow connection: the link waits, so a second click can't send it again.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  let deletes = 0;
+  await page.route('**/rest/v1/places*', async (route) => {
+    if (route.request().method() === 'DELETE') {
+      deletes++;
+      await held;
+    }
+    await route.continue();
+  });
   page.once('dialog', (d) => d.accept());
-  await card.getByRole('button', { name: 'Delete' }).click();
+  const del = card.getByRole('button', { name: 'Delete' });
+  await del.click();
+  await expect.poll(() => deletes).toBe(1);
+  await expect(del).toBeDisabled();
+  release();
   await expect(page.getByText(place)).toHaveCount(0);
+  expect(deletes).toBe(1);
 });
 
 test("other people's places have no delete link", async ({ page }) => {
