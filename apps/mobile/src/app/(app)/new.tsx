@@ -10,6 +10,7 @@ import {
   createTeam,
   createThread,
   createWikiArticle,
+  saveWithUpload,
   createSocietyPost,
   fonts,
   getArticle,
@@ -301,7 +302,9 @@ function Composer({ me }: { me: ProfileRow }) {
       }
       if (type === 'article') {
         const coverPath = cover ? await uploadPhoto(supabase, me.id, cover, 'cover.jpg') : null;
-        const slug = await createWikiArticle(supabase, { userId: me.id, title, body, boardId, coverPath });
+        const slug = await saveWithUpload(supabase, coverPath, () =>
+          createWikiArticle(supabase, { userId: me.id, title, body, boardId, coverPath }),
+        );
         await discardDraft();
         if (!isMod) Alert.alert('Sent for review', 'Your guide goes live once a moderator approves it.');
         router.replace(`/wiki/${slug}`);
@@ -333,18 +336,20 @@ function Composer({ me }: { me: ProfileRow }) {
         const startTime = starts.trim() ? new Date(starts.trim().replace(' ', 'T')) : null;
         if (startTime && Number.isNaN(startTime.getTime())) throw new Error('Enter the start as YYYY-MM-DD HH:mm.');
         const posterPath = poster ? await uploadPhoto(supabase, me.id, poster, 'poster.jpg') : null;
-        await createSocietyPost(supabase, {
-          userId: me.id,
-          societyId: soc.id,
-          kind: societyKind,
-          title,
-          body,
-          whenLabel: when || 'soon',
-          whereLabel: where,
-          startsAt: startTime?.toISOString() ?? null,
-          applyUrl,
-          posterPath,
-        });
+        await saveWithUpload(supabase, posterPath, () =>
+          createSocietyPost(supabase, {
+            userId: me.id,
+            societyId: soc.id,
+            kind: societyKind,
+            title,
+            body,
+            whenLabel: when || 'soon',
+            whereLabel: where,
+            startsAt: startTime?.toISOString() ?? null,
+            applyUrl,
+            posterPath,
+          }),
+        );
         await discardDraft();
         router.replace('/societies');
         return;

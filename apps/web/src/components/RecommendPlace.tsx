@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { IMAGE_MIME_TYPES, recommendPlace } from '@dtour/shared';
+import { IMAGE_MIME_TYPES, recommendPlace, saveWithUpload } from '@dtour/shared';
 import { uploadPhoto } from '@/lib/upload-photo';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from './Icon';
@@ -24,14 +24,16 @@ export function RecommendPlace() {
     try {
       const sb = supabaseBrowser();
       const imagePath = photo ? await uploadPhoto(sb, me.id, photo) : null;
-      await recommendPlace(sb, {
-        userId: me.id,
-        category: f.category,
-        name: f.name.trim(),
-        whereLabel: f.where.trim(),
-        priceLabel: f.price.trim(),
-        imagePath,
-      });
+      await saveWithUpload(sb, imagePath, () =>
+        recommendPlace(sb, {
+          userId: me.id,
+          category: f.category,
+          name: f.name.trim(),
+          whereLabel: f.where.trim(),
+          priceLabel: f.price.trim(),
+          imagePath,
+        }),
+      );
       toast('Thanks — added to Kahan chalein?');
       setOpen(false);
       router.refresh();

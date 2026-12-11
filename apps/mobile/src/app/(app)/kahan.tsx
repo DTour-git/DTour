@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, dayNum, deletePlace, fonts, getPlaces, recommendPlace, toggleHeart, weekdayCaps } from '@dtour/shared';
+import { colors, dayNum, deletePlace, fonts, getPlaces, recommendPlace, saveWithUpload, toggleHeart, weekdayCaps } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { uploadPhoto } from '@/lib/photo';
 import { useMe, useRequireMe } from '@/lib/auth';
@@ -96,14 +96,16 @@ export default function Kahan() {
     setSaving(true);
     try {
       const imagePath = photo ? await uploadPhoto(supabase, viewer.id, photo, 'place.jpg') : null;
-      await recommendPlace(supabase, {
-        userId: viewer.id,
-        category: place.category,
-        name: place.name.trim(),
-        whereLabel: place.where.trim(),
-        priceLabel: place.price.trim(),
-        imagePath,
-      });
+      await saveWithUpload(supabase, imagePath, () =>
+        recommendPlace(supabase, {
+          userId: viewer.id,
+          category: place.category,
+          name: place.name.trim(),
+          whereLabel: place.where.trim(),
+          priceLabel: place.price.trim(),
+          imagePath,
+        }),
+      );
       setAdding(false);
       setPlace({ category: 'nearby', name: '', where: '', price: '' });
       setPhoto(null);
