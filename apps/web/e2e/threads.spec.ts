@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { postReply } from '@dtour/shared';
+import { postReply, setBoardJoined, setSaved } from '@dtour/shared';
 import { adminInsert, adminSelect, cleanup, signIn, signInClient } from './helpers';
 
 // #10: the thread lifecycle: create, edit, delete, vote, save, accept an answer.
@@ -188,5 +188,24 @@ test('a member votes in a poll and changes their vote, and the counts follow', a
     await expect(page.getByText('1 votes')).toBeVisible();
   } finally {
     await cleanup('threads', `id=eq.${t.id}`);
+
+test('saving and joining report a refused write, and doing either twice is fine', async () => {
+  const sb = await signInClient();
+  const [t] = await adminSelect<{ id: number; board_id: string }>('threads', 'select=id,board_id&order=id&limit=1');
+  // Leave the fixtures as they were: only remove what this test added.
+  const hadSave = (await adminSelect('saves', `user_id=eq.${STUDENT}&thread_id=eq.${t.id}&select=thread_id`)).length > 0;
+  const wasMember = (await adminSelect('board_members', `user_id=eq.${STUDENT}&board_id=eq.${t.board_id}&select=board_id`)).length > 0;
+  try {
+    await setSaved(sb, t.id, STUDENT, true);
+    await setSaved(sb, t.id, STUDENT, true); // a second click before the page caught up
+    expect(await adminSelect('saves', `user_id=eq.${STUDENT}&thread_id=eq.${t.id}&select=thread_id`)).toHaveLength(1);
+    await setBoardJoined(sb, t.board_id, STUDENT, true);
+    await setBoardJoined(sb, t.board_id, STUDENT, true);
+    // Refused writes used to pass silently, so the button showed a save or join that never happened.
+    await expect(setSaved(sb, 2_000_000_000, STUDENT, true)).rejects.toThrow();
+    await expect(setBoardJoined(sb, '00000000-0000-4000-8000-000000000000', STUDENT, true)).rejects.toThrow();
+  } finally {
+    if (!hadSave) await cleanup('saves', `user_id=eq.${STUDENT}&thread_id=eq.${t.id}`);
+    if (!wasMember) await cleanup('board_members', `user_id=eq.${STUDENT}&board_id=eq.${t.board_id}`);
   }
 });
