@@ -55,6 +55,7 @@ export default function Mod() {
       reload();
     } catch (e) {
       Alert.alert('Could not update', (e as Error).message);
+      reload(); // another moderator may have just dealt with it: show the queue as it is now
     } finally {
       setBusy(null);
     }
