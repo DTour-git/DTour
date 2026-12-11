@@ -59,6 +59,26 @@ test('a wiki edit suggested by a student goes live when a moderator approves it'
   await expect(page.getByRole('heading', { name: 'Approved heading' })).toBeVisible();
 });
 
+test('a wiki edit that changes nothing is not sent for review', async ({ page }) => {
+  const slug = `e2e-flow-${stamp}-unchanged`;
+  const summary = `${prefix} unchanged edit`;
+  await adminInsert('wiki_articles', {
+    slug,
+    title: `${prefix} unchanged guide`,
+    body: '### Unchanged heading\n\nUnchanged text.',
+    started_by: MODERATOR,
+    status: 'published',
+  });
+
+  await signIn(page, 'e2e.student', `/wiki/${slug}?tab=edit`);
+  const editor = page.getByRole('article');
+  await editor.getByPlaceholder(/What did you change/).fill(summary);
+  await editor.getByRole('button', { name: 'Submit for review' }).click();
+  await expect(page.getByText('You haven’t changed the guide yet.')).toBeVisible();
+  await expect(page).toHaveURL(/tab=edit/);
+  expect(await adminSelect('wiki_revisions', `summary=eq.${encodeURIComponent(summary)}&select=id`)).toHaveLength(0);
+});
+
 test('a reported reply shows up in the moderation queue and the moderator can remove it', async ({ page }) => {
   const body = `${prefix} reported reply`;
   await adminInsert('replies', { thread_id: 3, author_id: MODERATOR, body });
@@ -113,6 +133,33 @@ test('a student asks to join two teams and the owner accepts one and declines th
   await page.goto('/teams');
   await expect(card(accepted).getByText("You're in")).toBeVisible();
   await expect(card(declined).getByText('Request not accepted')).toBeVisible();
+});
+
+test('a double click on Accept answers a join request once', async ({ page }) => {
+  const title = `${prefix} team double click`;
+  const closes = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  await adminInsert('teams', { owner_id: MODERATOR, category: 'hackathon', event_name: 'E2E Hackathon', deadline_on: closes, title });
+  const [team] = await adminSelect<{ id: number }>('teams', `title=eq.${encodeURIComponent(title)}&select=id`);
+  await adminInsert('team_requests', { team_id: team.id, user_id: STUDENT });
+  const card = page.locator('.card').filter({ hasText: title });
+
+  await signIn(page, 'e2e.moderator', '/teams');
+  // Hold the answer, so the second click lands while the first is still in flight.
+  let calls = 0;
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/rest/v1/rpc/review_team_request', async (route) => {
+    calls++;
+    await held;
+    await route.continue();
+  });
+  await card.getByRole('button', { name: 'Accept' }).dblclick();
+  await expect.poll(() => calls).toBe(1);
+  await expect(card.getByRole('button', { name: 'Decline' })).toBeDisabled();
+  release();
+  await expect(page.getByText('Added to your team.')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Accept' })).toHaveCount(0);
+  expect(calls).toBe(1);
 });
 
 test('RSVPing to a society event toggles and the count follows', async ({ page }) => {

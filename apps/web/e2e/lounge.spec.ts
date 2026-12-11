@@ -203,3 +203,72 @@ test('Escape while editing a message cancels the edit and keeps the Lounge open'
   await page.keyboard.press('Escape');
   await expect(lounge).toHaveCount(0);
 });
+
+test('earlier messages that fail to load say so, and load when tried again', async ({ page }) => {
+  // A full first page (60) and one more, so "Load earlier messages" shows and its page holds the first.
+  const base = Date.now() - 61_000;
+  await adminInsert(
+    'lounge_messages',
+    Array.from({ length: 61 }, (_, i) => ({
+      room_slug: 'global',
+      author_id: '00000000-0000-4000-8000-00000000e2e2',
+      body: `${prefix} older ${String(i).padStart(2, '0')}`,
+      created_at: new Date(base + i * 1000).toISOString(),
+    })),
+  );
+  await signIn(page, 'e2e.student', '/lounge');
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
+  await expect(lounge.getByText(`${prefix} older 60`)).toBeVisible();
+
+  // The earlier page is the request with a cursor ("or=" created_at…).
+  let offline = true;
+  await page.route(
+    (u) => u.pathname.endsWith('/rest/v1/lounge_messages') && u.searchParams.has('or'),
+    (route) => (offline ? route.abort('internetdisconnected') : route.fallback()),
+  );
+  const more = lounge.getByRole('button', { name: 'Load earlier messages' });
+  await more.click();
+  await expect(page.getByText('Couldn’t load earlier messages — try again.')).toBeVisible();
+  await expect(more).toBeEnabled();
+
+  // Rows inserted just before the page opened can still arrive over the live connection, so
+  // check the request rather than which messages are on screen.
+  offline = false;
+  const earlier = page.waitForResponse(
+    (r) => new URL(r.url()).pathname.endsWith('/rest/v1/lounge_messages') && new URL(r.url()).searchParams.has('or'),
+  );
+  await more.click();
+  expect((await earlier).ok()).toBe(true);
+  await expect(page.getByText('Couldn’t load earlier messages — try again.')).toHaveCount(0, { timeout: 10_000 });
+});
+
+test('an edit that fails to save puts the message back and keeps the new wording', async ({ page }) => {
+  const text = `${prefix} edit fails`;
+  const other = `${prefix} another message`;
+  await adminInsert('lounge_messages', [
+    { room_slug: 'global', author_id: '00000000-0000-4000-8000-00000000e2e1', body: text },
+    { room_slug: 'global', author_id: '00000000-0000-4000-8000-00000000e2e1', body: other },
+  ]);
+  await signIn(page, 'e2e.student', '/lounge');
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
+  await page.route('**/rest/v1/lounge_messages*', (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 'DT403', message: 'You can’t post right now.' }),
+        })
+      : route.fallback(),
+  );
+  await lounge.locator('.lounge-msg').filter({ hasText: text }).getByRole('button', { name: 'Edit' }).click();
+  await lounge.getByLabel('Edit message').fill(`${text} reworded`);
+  await lounge.getByLabel('Edit message').press('Enter');
+
+  // The new wording is back in the editor, so nothing typed is lost.
+  await expect(page.getByText('You can’t post right now.')).toBeVisible();
+  await expect(lounge.getByLabel('Edit message')).toHaveValue(`${text} reworded`);
+  // Editing another message closes this editor: the message reads as it did, not as the failed edit.
+  await lounge.locator('.lounge-msg').filter({ hasText: other }).getByRole('button', { name: 'Edit' }).click();
+  await expect(lounge.getByText(text, { exact: true })).toBeVisible();
+  await expect(lounge.getByText(`${text} reworded`)).toHaveCount(0);
+});

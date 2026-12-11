@@ -30,6 +30,29 @@ test.describe('profile', () => {
     await expect(page.getByText(bio)).toBeVisible();
   });
 
+  test('a double click on Save saves the profile once', async ({ page }) => {
+    const bio = `e2e bio once ${Date.now()}`;
+    await signIn(page, 'e2e.student', '/u/e2e.student');
+    // Hold the save, so the second click lands while the first is still in flight.
+    let patches = 0;
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/rest/v1/profiles*', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.continue();
+      patches++;
+      await held;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Edit profile' }).click();
+    await page.getByPlaceholder('Bio').fill(bio);
+    await page.getByRole('button', { name: 'Save', exact: true }).dblclick();
+    await expect.poll(() => patches).toBe(1);
+    await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    release();
+    await expect(page.getByText(bio)).toBeVisible();
+    expect(patches).toBe(1);
+  });
+
   test('pasted GitHub and LinkedIn URLs are saved as the name, and link to the right page', async ({ page }) => {
     await signIn(page, 'e2e.student', '/u/e2e.student');
     await page.getByRole('button', { name: 'Edit profile' }).click();

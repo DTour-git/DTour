@@ -160,8 +160,13 @@ test.describe('library', () => {
     await test.step('download', async () => {
       // It opens a short-lived signed link to the uploaded file in the private bucket.
       const signed = page.context().waitForEvent('request', (r) => r.url().includes('/storage/v1/object/sign/library/'));
+      // It downloads in this tab rather than opening a popup, which Safari blocks after an await.
+      const downloaded = page.waitForEvent('download');
       await item.click();
       expect((await signed).url()).toContain(marker);
+      const file = await downloaded;
+      expect(file.suggestedFilename()).toMatch(/\.pdf$/);
+      await file.path(); // finished, so the reload below doesn't cut it off
     });
 
     // The counter is kept by a trigger, so check it the way a reader sees it: after a reload.
@@ -170,10 +175,19 @@ test.describe('library', () => {
 
     // A second download by the same member isn't counted again.
     const again = page.context().waitForEvent('request', (r) => r.url().includes('/storage/v1/object/sign/library/'));
+    const second = page.waitForEvent('download');
     await item.click();
     await again;
+    await (await second).path();
     await page.reload();
     await expect(item).toHaveText('1');
+
+    // A stored file whose download link can't be made says so; it isn't mistaken for a demo file.
+    await page.route('**/storage/v1/object/sign/library/**', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'boom' }) }),
+    );
+    await item.click();
+    await expect(page.getByRole('status')).toHaveText('Couldn’t prepare the download — try again.');
   });
 });
 

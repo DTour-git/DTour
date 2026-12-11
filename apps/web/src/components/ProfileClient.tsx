@@ -128,6 +128,7 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const check = useHandleCheck(handle, profile.handle);
   const locked = nextHandleChange(profile);
   const [f, setF] = useState({
@@ -144,6 +145,9 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
     const linkedin = linkedinUser(f.linkedin);
     if (f.github.trim() && !github) return setError('That doesn’t look like a GitHub username.');
     if (f.linkedin.trim() && !linkedin) return setError('That doesn’t look like a LinkedIn profile name or link.');
+    // A second click while saving would change the handle twice, and the handle can only change so often.
+    if (saving) return;
+    setSaving(true);
     try {
       const sb = supabaseBrowser();
       const next = check.handle;
@@ -161,6 +165,8 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
       router.refresh();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setSaving(false);
     }
   };
   const closeSettings = () => {
@@ -299,8 +305,8 @@ export function ProfileButtons({ profile }: { profile: ProfileRow }) {
                 >
                   Cancel
                 </button>
-                <button className="btn btn-primary" onClick={save} disabled={!check.ok}>
-                  Save
+                <button className="btn btn-primary" onClick={save} disabled={!check.ok || saving}>
+                  {saving ? 'Saving…' : 'Save'}
                 </button>
               </div>
             </>

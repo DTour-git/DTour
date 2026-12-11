@@ -1453,6 +1453,8 @@ export async function setWikiFeedback(sb: DB, articleId: number, userId: string,
 
 /** Edits wait for a moderator unless you are one. Returns true if it went live immediately. */
 export async function suggestWikiEdit(sb: DB, i: { articleId: number; userId: string; summary: string; body: string; oldBody: string }) {
+  // An edit that changes nothing would still queue for review, or credit a moderator as an editor.
+  if (i.body.trim() === i.oldBody.trim()) throw new Error('You haven’t changed the guide yet.');
   const mod = await isModerator(sb);
   const delta = i.body.split(/\s+/).filter(Boolean).length - i.oldBody.split(/\s+/).filter(Boolean).length;
   must(
@@ -1690,8 +1692,10 @@ export async function searchSubjects(sb: DB, q: string) {
 export async function downloadItem(sb: DB, itemId: number): Promise<string | null> {
   const path = must(await sb.rpc('record_download', { p_item: itemId }));
   if (!path) return null;
-  const { data } = await sb.storage.from('library').createSignedUrl(path, 600, { download: true });
-  return data?.signedUrl ?? null;
+  // null means a demo file with nothing stored; a stored file whose link can't be made is an error.
+  const { data, error } = await sb.storage.from('library').createSignedUrl(path, 600, { download: true });
+  if (error || !data?.signedUrl) throw new Error('Couldn’t prepare the download — try again.');
+  return data.signedUrl;
 }
 
 export async function uploadLibraryItem(
