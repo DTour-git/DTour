@@ -219,3 +219,34 @@ test('earlier messages that fail to load say so, and load when tried again', asy
   await more.click();
   await expect(lounge.getByText(`${prefix} older 00`)).toBeVisible();
 });
+
+test('an edit that fails to save puts the message back and keeps the new wording', async ({ page }) => {
+  const text = `${prefix} edit fails`;
+  const other = `${prefix} another message`;
+  await adminInsert('lounge_messages', [
+    { room_slug: 'global', author_id: '00000000-0000-4000-8000-00000000e2e1', body: text },
+    { room_slug: 'global', author_id: '00000000-0000-4000-8000-00000000e2e1', body: other },
+  ]);
+  await signIn(page, 'e2e.student', '/lounge');
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
+  await page.route('**/rest/v1/lounge_messages*', (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 'DT403', message: 'You can’t post right now.' }),
+        })
+      : route.fallback(),
+  );
+  await lounge.locator('.lounge-msg').filter({ hasText: text }).getByRole('button', { name: 'Edit' }).click();
+  await lounge.getByLabel('Edit message').fill(`${text} reworded`);
+  await lounge.getByLabel('Edit message').press('Enter');
+
+  // The new wording is back in the editor, so nothing typed is lost.
+  await expect(page.getByText('You can’t post right now.')).toBeVisible();
+  await expect(lounge.getByLabel('Edit message')).toHaveValue(`${text} reworded`);
+  // Editing another message closes this editor: the message reads as it did, not as the failed edit.
+  await lounge.locator('.lounge-msg').filter({ hasText: other }).getByRole('button', { name: 'Edit' }).click();
+  await expect(lounge.getByText(text, { exact: true })).toBeVisible();
+  await expect(lounge.getByText(`${text} reworded`)).toHaveCount(0);
+});

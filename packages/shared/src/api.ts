@@ -1453,6 +1453,8 @@ export async function setWikiFeedback(sb: DB, articleId: number, userId: string,
 
 /** Edits wait for a moderator unless you are one. Returns true if it went live immediately. */
 export async function suggestWikiEdit(sb: DB, i: { articleId: number; userId: string; summary: string; body: string; oldBody: string }) {
+  // An edit that changes nothing would still queue for review, or credit a moderator as an editor.
+  if (i.body.trim() === i.oldBody.trim()) throw new Error('You haven’t changed the guide yet.');
   const mod = await isModerator(sb);
   const delta = i.body.split(/\s+/).filter(Boolean).length - i.oldBody.split(/\s+/).filter(Boolean).length;
   must(

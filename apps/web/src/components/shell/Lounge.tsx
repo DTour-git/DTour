@@ -208,11 +208,15 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
   const saveEdit = async () => {
     if (!editing?.body.trim()) return;
     const { id, body } = editing;
+    const before = msgs.find((m) => m.id === id);
     setEditing(null);
     setMsgs((cur) => cur.map((m) => (m.id === id ? { ...m, body: body.trim(), edited_at: new Date().toISOString() } : m)));
     try {
       await editLoungeMessage(supabaseBrowser(), id, body);
     } catch (e) {
+      // Put the message back as it was, and the new wording back in the editor, so nothing is lost.
+      if (before) setMsgs((cur) => cur.map((m) => (m.id === id ? { ...m, body: before.body, edited_at: before.edited_at } : m)));
+      setEditing({ id, body });
       toast((e as Error).message);
     }
   };
