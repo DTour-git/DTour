@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, dayNum, deletePlace, fonts, getPlaces, recommendPlace, toggleHeart, weekdayCaps } from '@dtour/shared';
+import { colors, dayNum, deletePlace, fonts, getPlaces, recommendPlace, setHeart, weekdayCaps } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { uploadPhoto } from '@/lib/photo';
 import { useMe, useRequireMe } from '@/lib/auth';
@@ -83,7 +83,7 @@ export default function Kahan() {
     if (had) h.delete(id);
     else h.add(id);
     setData({ ...data, myHearts: h, canteen: data.canteen.map((p) => (p.id === id ? { ...p, hearts: p.hearts + (had ? -1 : 1) } : p)) });
-    await toggleHeart(supabase, id).catch((e) => {
+    await setHeart(supabase, id, !had).catch((e) => {
       refresh();
       Alert.alert('Could not save your heart', (e as Error).message);
     });

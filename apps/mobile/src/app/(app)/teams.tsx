@@ -10,7 +10,7 @@ import {
   isRateLimited,
   matchesSkills,
   reviewTeamRequest,
-  toggleTeamRequest,
+  setTeamRequest,
   type TeamCard,
   type TeamRequest,
 } from '@dtour/shared';
@@ -68,7 +68,7 @@ export default function Teams() {
     if (r.has(id)) r.delete(id);
     else r.add(id);
     setData({ ...data, myRequests: r });
-    await toggleTeamRequest(supabase, id).catch((e) => {
+    await setTeamRequest(supabase, id, r.has(id)).catch((e) => {
       refresh();
       if (isRateLimited(e)) Alert.alert((e as Error).message);
       else Alert.alert('Could not update your request', (e as Error).message);

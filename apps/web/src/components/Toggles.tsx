@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { isRateLimited, n, toggleHeart, toggleRsvp, toggleTeamRequest, failedBecause } from '@dtour/shared';
+import { useRef, useState } from 'react';
+import { isRateLimited, n, setHeart, setRsvp, setTeamRequest, failedBecause } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from './Icon';
 import { useShell } from './shell/Shell';
@@ -25,16 +25,20 @@ export function Rsvp({
   const { toast, requireMe } = useShell();
   const [g, setG] = useState(going);
   const [c, setC] = useState(count);
+  const saving = useRef(false); // one write at a time, so replies can't arrive out of order
   const toggle = async () => {
-    if (!requireMe()) return;
+    if (saving.current || !requireMe()) return;
+    saving.current = true;
     setG(!g);
     setC(c + (g ? -1 : 1));
     try {
-      await toggleRsvp(supabaseBrowser(), postId);
+      await setRsvp(supabaseBrowser(), postId, !g);
     } catch (e) {
       setG(g);
       setC(c);
       toast(failedBecause(g ? 'cancel your RSVP' : 'RSVP', e));
+    } finally {
+      saving.current = false;
     }
   };
   return (
@@ -57,15 +61,19 @@ export function Rsvp({
 export function AskToJoin({ teamId, requested, primary }: { teamId: number; requested: boolean; primary?: boolean }) {
   const { toast, requireMe } = useShell();
   const [r, setR] = useState(requested);
+  const saving = useRef(false);
   const toggle = async () => {
-    if (!requireMe()) return;
+    if (saving.current || !requireMe()) return;
+    saving.current = true;
     setR(!r);
     try {
-      await toggleTeamRequest(supabaseBrowser(), teamId);
+      await setTeamRequest(supabaseBrowser(), teamId, !r);
       if (!r) toast('Request sent to the team.');
     } catch (e) {
       setR(r);
       if (isRateLimited(e)) toast((e as Error).message);
+    } finally {
+      saving.current = false;
     }
   };
   return (
@@ -84,16 +92,20 @@ export function Heart({ placeId, hearted, count, size = 16 }: { placeId: number;
   const { requireMe, toast } = useShell();
   const [h, setH] = useState(hearted);
   const [c, setC] = useState(count);
+  const saving = useRef(false);
   const toggle = async () => {
-    if (!requireMe()) return;
+    if (saving.current || !requireMe()) return;
+    saving.current = true;
     setH(!h);
     setC(c + (h ? -1 : 1));
     try {
-      await toggleHeart(supabaseBrowser(), placeId);
+      await setHeart(supabaseBrowser(), placeId, !h);
     } catch (e) {
       setH(h);
       setC(c);
       toast(failedBecause('save your heart', e));
+    } finally {
+      saving.current = false;
     }
   };
   return (
