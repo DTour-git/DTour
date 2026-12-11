@@ -227,11 +227,15 @@ export function TeamRequests({
   const router = useRouter();
   const [list, setList] = useState(requests);
   const [roles, setRoles] = useState<Record<string, string>>({});
+  // The request being answered: its buttons wait, so a second click can't answer it again.
+  const [busy, setBusy] = useState<string | null>(null);
   const [, start] = useTransition();
   if (!list.length) return null;
 
   const answer = async (userId: string, accept: boolean) => {
+    if (busy) return;
     const roleId = roles[userId] ? Number(roles[userId]) : null;
+    setBusy(userId);
     try {
       await reviewTeamRequest(supabaseBrowser(), { teamId, userId, accept, roleId });
       setList((l) => l.filter((r) => r.user.id !== userId));
@@ -242,6 +246,8 @@ export function TeamRequests({
       // A role taken meanwhile is refused: clear the choice and reload the open roles.
       if (roleId) setRoles((r) => ({ ...r, [userId]: '' }));
       start(() => router.refresh());
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -278,10 +284,10 @@ export function TeamRequests({
               ))}
             </select>
           )}
-          <button className="btn btn-ghost" style={{ height: 34 }} onClick={() => answer(r.user.id, false)}>
+          <button className="btn btn-ghost" style={{ height: 34 }} disabled={!!busy} onClick={() => answer(r.user.id, false)}>
             Decline
           </button>
-          <button className="btn btn-primary" style={{ height: 34 }} onClick={() => answer(r.user.id, true)}>
+          <button className="btn btn-primary" style={{ height: 34 }} disabled={!!busy} onClick={() => answer(r.user.id, true)}>
             Accept
           </button>
         </div>
