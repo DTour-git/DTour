@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminInsert, adminSelect, cleanup, devAdmin } from './helpers';
+import { adminInsert, adminSelect, cleanup, devAdmin, signIn } from './helpers';
 
 // #16: robots.txt, the sitemap and link-preview metadata.
 const stamp = Date.now();
@@ -272,4 +272,38 @@ test('a thread at the wrong board address redirects to its own, keeping the sort
   await page.goto(`/b/not-its-board/${t.id}?sort=newest`);
   // Behind the loading screen, so the redirect lands on the client.
   await expect(page).toHaveURL((u) => u.pathname + u.search === `/b/${t.board.slug}/${t.id}?sort=newest`);
+});
+
+test('short links, the Library and wrong-case URLs are real redirects, not meta refreshes', async ({ request, page }) => {
+  // A page's own redirect() reached a full page load as a 200 with a one-second meta refresh, which
+  // link previews don't follow: a shared /t/123 previewed as plain "DTour".
+  const [t] = await adminSelect<{ id: number; board: { slug: string } }>('threads', 'select=id,board:boards(slug)&order=id&limit=1');
+  const go = (url: string) => request.get(url, { maxRedirects: 0 });
+  let r = await go(`/t/${t.id}?from=share`);
+  expect(r.status()).toBe(307);
+  expect(new URL(r.headers().location, 'http://x').pathname + new URL(r.headers().location, 'http://x').search).toBe(
+    `/b/${t.board.slug}/${t.id}?from=share`,
+  );
+
+  r = await go(`/b/${t.board.slug.toUpperCase()}/${t.id}`);
+  expect(r.status()).toBe(308);
+  expect(new URL(r.headers().location, 'http://x').pathname).toBe(`/b/${t.board.slug}/${t.id}`);
+  r = await go('/u/@E2E.Student');
+  expect(r.status()).toBe(308);
+  expect(new URL(r.headers().location, 'http://x').pathname).toBe('/u/e2e.student');
+
+  r = await go('/library');
+  expect(r.status()).toBe(307);
+  expect(new URL(r.headers().location, 'http://x').pathname).toBe('/library/COE/1');
+
+  // A member lands on their own branch and semester, and a short link still opens in the browser.
+  await signIn(page, 'e2e.student', `/t/${t.id}`);
+  await expect(page).toHaveURL(new RegExp(`/b/${t.board.slug}/${t.id}$`));
+  const [p] = await adminSelect<{ branch_code: string; semester: number }>(
+    'profiles',
+    'id=eq.00000000-0000-4000-8000-00000000e2e1&select=branch_code,semester',
+  );
+  r = await page.request.get('/library', { maxRedirects: 0 });
+  expect(r.status()).toBe(307);
+  expect(new URL(r.headers().location, 'http://x').pathname).toBe(`/library/${p.branch_code}/${p.semester}`);
 });
