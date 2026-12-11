@@ -251,14 +251,19 @@ export function ReplyItem({
     }
   };
 
+  // Save stays disabled while the edit is on its way, so a second click can't send it twice.
+  const [savingEdit, setSavingEdit] = useState(false);
   const saveEdit = async () => {
-    if (!editing?.trim()) return;
+    if (!editing?.trim() || savingEdit) return;
+    setSavingEdit(true);
     try {
       await editReply(supabaseBrowser(), r.id, editing);
       setEditing(null);
       start(() => router.refresh());
     } catch (e) {
       toast((e as Error).message);
+    } finally {
+      setSavingEdit(false);
     }
   };
   const remove = async () => {
@@ -350,8 +355,8 @@ export function ReplyItem({
               <button className="btn btn-ghost" onClick={() => setEditing(null)}>
                 Cancel
               </button>
-              <button className="btn btn-primary" disabled={!editing.trim()} onClick={saveEdit}>
-                Save
+              <button className="btn btn-primary" disabled={!editing.trim() || savingEdit} onClick={saveEdit}>
+                {savingEdit ? 'Saving…' : 'Save'}
               </button>
             </div>
           </div>

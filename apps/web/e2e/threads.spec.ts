@@ -211,3 +211,42 @@ test('saving and joining report a refused write, and doing either twice is fine'
     if (!wasMember) await cleanup('board_members', `user_id=eq.${STUDENT}&board_id=eq.${t.board_id}`);
   }
 });
+
+test('saving a reply edit disables Save until it lands', async ({ page }) => {
+  const title = `${prefix} edit reply`;
+  await adminInsert('threads', { board_id: CAMPUS_BUZZ, author_id: MODERATOR, title, body: 'Edit below.' });
+  const [t] = await adminSelect<{ id: number }>('threads', `title=eq.${encodeURIComponent(title)}&select=id`);
+  await adminInsert('replies', { thread_id: t.id, author_id: STUDENT, body: `${prefix} first wording` });
+  try {
+    await signIn(page, 'e2e.student', `/t/${t.id}`);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Edit reply' }).fill(`${prefix} second wording`);
+    // Hold the update, as on a slow connection.
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let patches = 0;
+    await page.route('**/rest/v1/replies*', async (route) => {
+      if (route.request().method() === 'PATCH') {
+        patches++;
+        await held;
+      }
+      await route.continue();
+    });
+    const save = page
+      .getByRole('textbox', { name: 'Edit reply' })
+      .locator('xpath=..')
+      .getByRole('button', { name: /^(Save|Saving…)$/ });
+    await save.click();
+    await expect(save).toHaveText('Saving…');
+    await expect(save).toBeDisabled();
+    await expect.poll(() => patches).toBe(1);
+    await save.click({ force: true });
+    await page.getByRole('textbox', { name: 'Edit reply' }).press('ControlOrMeta+Enter'); // the shortcut is guarded too
+    release();
+    await expect(page.getByRole('textbox', { name: 'Edit reply' })).toHaveCount(0);
+    await expect(page.getByText(`${prefix} second wording`)).toBeVisible();
+    expect(patches).toBe(1);
+  } finally {
+    await cleanup('threads', `id=eq.${t.id}`);
+  }
+});
