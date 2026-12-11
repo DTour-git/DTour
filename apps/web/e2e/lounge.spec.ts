@@ -186,3 +186,20 @@ test('loading older messages shows every message, even ones sent at the same mom
     await cleanup('lounge_messages', `body=like.${encodeURIComponent(`${marker}*`)}`);
   }
 });
+
+test('Escape while editing a message cancels the edit and keeps the Lounge open', async ({ page }) => {
+  const text = `${prefix} escape`;
+  await adminInsert('lounge_messages', { room_slug: 'global', author_id: '00000000-0000-4000-8000-00000000e2e1', body: text });
+  await signIn(page, 'e2e.student', '/lounge');
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
+  await lounge.locator('.lounge-msg').filter({ hasText: text }).getByRole('button', { name: 'Edit' }).click();
+  await lounge.getByLabel('Edit message').fill(`${text} not saved`);
+  await lounge.getByLabel('Edit message').press('Escape');
+  await expect(lounge.getByLabel('Edit message')).toHaveCount(0);
+  await expect(lounge).toBeVisible();
+  await expect(lounge.getByText(text, { exact: true })).toBeVisible();
+
+  // A second Escape, with nothing being edited, still closes the drawer.
+  await page.keyboard.press('Escape');
+  await expect(lounge).toHaveCount(0);
+});
