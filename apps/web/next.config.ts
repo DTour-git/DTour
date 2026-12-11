@@ -15,9 +15,10 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 //   anything it ever embeds, so injected or third-party code can't ask for them.
 //   Copying links (the Share button) stays allowed for the site itself; sharing
 //   is same-origin by default (Chrome doesn't know a `web-share` entry).
-//   Photo uploads use a file input, which needs none of these. Only list
-//   features Chrome still knows: an unknown one (like `browsing-topics`, from
-//   the retired Topics API) logs a warning on every page.
+//   Photo uploads use a file input, which needs none of these. Don't keep
+//   features Chrome has retired: an unknown one (like `browsing-topics`, from
+//   the Topics API) logs a warning on every page. (Some builds lack a feature,
+//   such as Web Bluetooth on Linux, and warn about it; that's expected.)
 // - Cross-Origin-Opener-Policy keeps a page DTour opens (a library file in a new
 //   tab) or that opens DTour from getting a handle on its window. Google sign-in
 //   is a full-page redirect, not a popup, so nothing relies on that handle.
