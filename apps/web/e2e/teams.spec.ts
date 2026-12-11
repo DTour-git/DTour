@@ -137,7 +137,7 @@ test('a student posts a team from /new and it is listed as theirs under its kind
 test('a student withdraws a join request and the owner no longer sees it', async ({ page }) => {
   const title = `${prefix} withdrawn`;
   await adminInsert('teams', { ...team, title });
-  const toggled = () => page.waitForResponse((r) => r.url().includes('/rpc/toggle_team_request') && r.ok());
+  const toggled = () => page.waitForResponse((r) => r.url().includes('/rpc/set_team_request') && r.ok());
 
   await signIn(page, 'e2e.student', '/teams');
   const join = card(page, title).getByRole('button', { name: /Ask to join|Requested/ });
