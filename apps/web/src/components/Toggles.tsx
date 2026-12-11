@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { isRateLimited, n, toggleHeart, toggleRsvp, toggleTeamRequest, failedBecause } from '@dtour/shared';
+import { compact, isRateLimited, n, toggleHeart, toggleRsvp, toggleTeamRequest, failedBecause } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { Icon } from './Icon';
 import { useShell } from './shell/Shell';
@@ -65,7 +65,8 @@ export function AskToJoin({ teamId, requested, primary }: { teamId: number; requ
       if (!r) toast('Request sent to the team.');
     } catch (e) {
       setR(r);
-      if (isRateLimited(e)) toast((e as Error).message);
+      // A rate limit or a suspension is its own sentence; anything else says what didn't happen.
+      toast(isRateLimited(e) ? (e as Error).message : failedBecause(r ? 'withdraw your request' : 'send your request', e));
     }
   };
   return (
@@ -114,7 +115,7 @@ export function Heart({ placeId, hearted, count, size = 16 }: { placeId: number;
       }}
     >
       <Icon name="heart" size={size} weight={h ? 'fill' : 'duotone'} />
-      {c >= 1000 ? `${(c / 1000).toFixed(1).replace(/\.0$/, '')}k` : c}
+      {compact(c)}
     </button>
   );
 }

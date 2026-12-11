@@ -85,6 +85,8 @@ function Composer({ me }: { me: ProfileRow }) {
   const restoredDraft = useRef<string | null>(null);
   const [sim, setSim] = useState<{ title: string; sub: string; route: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Photos still uploading into the text: Post waits for them, or the post would go without them.
+  const [uploading, setUploading] = useState(0);
   const [summary, setSummary] = useState('');
   // What the form held when it opened, finished loading a draft or guide, or was last saved as a
   // draft; anything else is unsaved writing, and leaving asks first.
@@ -194,11 +196,14 @@ function Composer({ me }: { me: ProfileRow }) {
     if (!requireMe()) return;
     const a = await pickImage();
     if (!a) return;
+    setUploading((n) => n + 1);
     try {
       const url = await uploadPhoto(supabase, me.id, a, 'photo.jpg');
       setBody((b) => `${b}${b && !b.endsWith('\n') ? '\n\n' : ''}![photo](${url})\n`);
     } catch (e) {
       Alert.alert('Upload failed', (e as Error).message);
+    } finally {
+      setUploading((n) => n - 1);
     }
   };
 
@@ -419,10 +424,10 @@ function Composer({ me }: { me: ProfileRow }) {
           {editing ? 'Suggest an edit' : 'New post'}
         </T>
         <PrimaryBtn
-          label={editing ? (isMod ? 'Publish' : 'Submit') : 'Post'}
+          label={uploading > 0 ? 'Uploading…' : editing ? (isMod ? 'Publish' : 'Submit') : 'Post'}
           height={38}
           onPress={post}
-          disabled={busy}
+          disabled={busy || uploading > 0}
           style={{ marginLeft: 'auto' }}
         />
       </View>

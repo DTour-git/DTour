@@ -590,9 +590,15 @@ async function boardAncestors(sb: DB, id: string, all?: BoardRow[]) {
   return out;
 }
 
+/** Joins or leaves a board. Throws when the database refuses; joining twice is fine. */
 export async function setBoardJoined(sb: DB, boardId: string, userId: string, join: boolean) {
-  if (join) await sb.from('board_members').insert({ board_id: boardId, user_id: userId });
-  else await sb.from('board_members').delete().eq('board_id', boardId).eq('user_id', userId);
+  if (join)
+    must(
+      await sb
+        .from('board_members')
+        .upsert({ board_id: boardId, user_id: userId }, { onConflict: 'board_id,user_id', ignoreDuplicates: true }),
+    );
+  else must(await sb.from('board_members').delete().eq('board_id', boardId).eq('user_id', userId));
 }
 
 /** Who wrote a thread's accepted answer, for "Answered by …": the society it was posted as, else "@handle". */
@@ -789,9 +795,16 @@ export async function voteThread(sb: DB, id: number, value: -1 | 0 | 1) {
 export async function voteReply(sb: DB, id: number, value: -1 | 0 | 1) {
   return must(await sb.rpc('set_reply_vote', { p_reply: id, p_value: value }));
 }
+/**
+ * Saves a thread or takes it out of saved. Throws when the database refuses (the callers put the
+ * button back and say why); before, a failed save looked like it worked. Saving twice is fine.
+ */
 export async function setSaved(sb: DB, threadId: number, userId: string, save: boolean) {
-  if (save) await sb.from('saves').insert({ thread_id: threadId, user_id: userId });
-  else await sb.from('saves').delete().eq('thread_id', threadId).eq('user_id', userId);
+  if (save)
+    must(
+      await sb.from('saves').upsert({ thread_id: threadId, user_id: userId }, { onConflict: 'user_id,thread_id', ignoreDuplicates: true }),
+    );
+  else must(await sb.from('saves').delete().eq('thread_id', threadId).eq('user_id', userId));
 }
 export async function acceptReply(sb: DB, threadId: number, replyId: number | null) {
   must(await sb.rpc('accept_reply', { p_thread: threadId, p_reply: replyId as number }));
@@ -1049,6 +1062,11 @@ export interface NewThreadInput {
   societyId?: string | null;
   notifyOnReply?: boolean;
 }
+/** Removes a row this member just created whose follow-up writes failed. Best effort: the first error is what they see. */
+async function undoCreate(sb: DB, table: 'threads' | 'teams', id: number) {
+  await sb.from(table).delete().eq('id', id);
+}
+
 export async function createThread(sb: DB, i: NewThreadInput) {
   const row = must(
     await sb
@@ -1068,7 +1086,12 @@ export async function createThread(sb: DB, i: NewThreadInput) {
       .single(),
   );
   if (i.kind === 'poll' && i.pollOptions?.length) {
-    must(await sb.from('poll_options').insert(i.pollOptions.filter(Boolean).map((label, k) => ({ thread_id: row.id, label, sort: k }))));
+    const options = await sb
+      .from('poll_options')
+      .insert(i.pollOptions.filter(Boolean).map((label, k) => ({ thread_id: row.id, label, sort: k })));
+    // A poll without its options can't be voted on: take the thread down again, so a retry doesn't leave two.
+    if (options.error) await undoCreate(sb, 'threads', row.id);
+    must(options);
   }
   return row.id;
 }
@@ -1155,15 +1178,25 @@ export async function createTeam(
       .select('id')
       .single(),
   );
-  if (i.roles.length)
-    must(
-      await sb
-        .from('team_roles')
-        .insert(
-          i.roles.map((r, k) => ({ team_id: row.id, name: r.name, filled: r.filled, filled_by: r.filled ? i.userId : null, sort: k })),
-        ),
-    );
-  await sb.from('team_members').insert({ team_id: row.id, user_id: i.userId });
+  // Its roles and its owner's membership come in separate requests. If one fails, the team is taken
+  // down again: a team without its roles or owner looks open to everyone, and a retry would post two.
+  const rest = async () => {
+    if (i.roles.length)
+      must(
+        await sb
+          .from('team_roles')
+          .insert(
+            i.roles.map((r, k) => ({ team_id: row.id, name: r.name, filled: r.filled, filled_by: r.filled ? i.userId : null, sort: k })),
+          ),
+      );
+    must(await sb.from('team_members').insert({ team_id: row.id, user_id: i.userId }));
+  };
+  try {
+    await rest();
+  } catch (e) {
+    await undoCreate(sb, 'teams', row.id);
+    throw e;
+  }
   return row.id;
 }
 

@@ -1,6 +1,8 @@
 // Pure helpers and view-model mappers in api.ts, run against small fake clients (no database).
 import { describe, expect, it, vi } from 'vitest';
 import {
+  createTeam,
+  createThread,
   searchSubjects,
   openRoom,
   unreadNotificationCount,
@@ -452,5 +454,45 @@ describe('searchSubjects', () => {
     const { sb, seen } = capture();
     expect(await searchSubjects(sb, '_%*')).toEqual([]);
     expect(seen).toEqual([]);
+  });
+});
+
+describe('posts that fail halfway are taken down again', () => {
+  // A fake client: inserting into `fail` errors; every other insert returns row 7. Deletes are recorded.
+  const client = (fail: string) => {
+    const deleted: [string, unknown][] = [];
+    const from = (table: string) => {
+      const res = table === fail ? { data: null, error: { message: 'nope' } } : { data: { id: 7 }, error: null };
+      const q: Record<string, unknown> = {
+        insert: () => q,
+        select: () => q,
+        single: async () => res,
+        delete: () => ({ eq: async (_c: string, v: unknown) => (deleted.push([table, v]), { error: null }) }),
+        then: (ok: (v: unknown) => unknown) => Promise.resolve(res).then(ok),
+      };
+      return q;
+    };
+    return { sb: { from } as unknown as DB, deleted };
+  };
+  const poll = { boardId: 'b', userId: 'u', kind: 'poll' as const, title: 'Which?', body: '', tags: [], pollOptions: ['A', 'B'] };
+  const team = { userId: 'u', category: 'hackathon', eventName: 'E', title: 'T', description: '', deadlineOn: null };
+
+  it('a poll whose options fail is deleted, and the error still reaches the caller', async () => {
+    const { sb, deleted } = client('poll_options');
+    await expect(createThread(sb, poll)).rejects.toThrow('nope');
+    expect(deleted).toEqual([['threads', 7]]);
+  });
+  it('a team whose roles or owner membership fail is deleted', async () => {
+    for (const fail of ['team_roles', 'team_members']) {
+      const { sb, deleted } = client(fail);
+      await expect(createTeam(sb, { ...team, roles: [{ name: 'Designer', filled: false }] })).rejects.toThrow('nope');
+      expect(deleted).toEqual([['teams', 7]]);
+    }
+  });
+  it('a post that saves completely is left alone', async () => {
+    const { sb, deleted } = client('none');
+    expect(await createThread(sb, poll)).toBe(7);
+    expect(await createTeam(sb, { ...team, roles: [] })).toBe(7);
+    expect(deleted).toEqual([]);
   });
 });

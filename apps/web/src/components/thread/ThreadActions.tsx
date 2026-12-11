@@ -437,7 +437,7 @@ export function ReplyItem({
 }
 
 export function JoinBoard({ boardId, joined }: { boardId: string; joined: boolean }) {
-  const { requireMe } = useShell();
+  const { requireMe, toast } = useShell();
   const [j, setJ] = useState(joined);
   const toggle = async () => {
     const me = requireMe('own'); // joining a board is housekeeping a suspension allows
@@ -445,8 +445,9 @@ export function JoinBoard({ boardId, joined }: { boardId: string; joined: boolea
     setJ(!j);
     try {
       await setBoardJoined(supabaseBrowser(), boardId, me.id, !j);
-    } catch {
+    } catch (e) {
       setJ(j);
+      toast(failedBecause(j ? 'leave this board' : 'join this board', e));
     }
   };
   return (

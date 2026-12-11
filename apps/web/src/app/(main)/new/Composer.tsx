@@ -138,6 +138,9 @@ export function Composer({
   const [similar, setSimilar] = useState<{ title: string; sub: string; route: string }[]>([]);
   const [draftId, setDraftId] = useState<string | undefined>(initialDraft?.id);
   const [busy, setBusy] = useState(false);
+  // Photos still uploading into the text. Posting before they finish would send the post without them
+  // (and leave the upload unused), so Post and Save draft wait.
+  const [uploading, setUploading] = useState(0);
   // What the form held when it opened or was last saved as a draft; anything else is unsaved writing.
   const snapshot = JSON.stringify([title.trim(), text.trim(), tags, pollOpts, team, ev, file?.name, cover?.name, poster?.name]);
   const [clean, setClean] = useState(snapshot);
@@ -649,11 +652,14 @@ export function Composer({
               e.target.value = '';
               if (!f) return;
               toast('Uploading image…');
+              setUploading((n) => n + 1);
               try {
                 const url = await uploadPhoto(supabaseBrowser(), me.id, f);
                 setText((t) => `${t}${t && !t.endsWith('\n') ? '\n\n' : ''}![${f.name.replace(/\.[^.]+$/, '')}](${url})\n`);
               } catch (err) {
                 toast((err as Error).message);
+              } finally {
+                setUploading((n) => n - 1);
               }
             }}
           />
@@ -1041,16 +1047,16 @@ export function Composer({
               Notify me about replies
             </label>
           )}
-          <button className="btn btn-ghost" style={{ marginLeft: 'auto' }} disabled={saving || busy} onClick={save}>
+          <button className="btn btn-ghost" style={{ marginLeft: 'auto' }} disabled={saving || busy || uploading > 0} onClick={save}>
             Save draft
           </button>
           <button className="btn btn-secondary" onClick={() => setPreview(!preview)}>
             <Icon name="eye" size={17} />
             {preview ? 'Edit' : 'Preview'}
           </button>
-          <button className="btn btn-primary" disabled={busy} onClick={submit}>
+          <button className="btn btn-primary" disabled={busy || uploading > 0} onClick={submit}>
             <Icon name="paper-plane-tilt" size={17} />
-            Post
+            {uploading > 0 ? 'Uploading photo…' : 'Post'}
           </button>
         </div>
       </div>

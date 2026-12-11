@@ -222,3 +222,23 @@ test('"Needs my skills" shows only teams with an open role matching the student\
   await expect(page).toHaveURL(/\/teams\?cat=hackathon$/);
   await expect(card(page, other)).toBeVisible();
 });
+
+test('withdrawing a request the owner has just answered says why it did not work', async ({ page }) => {
+  const title = `${prefix} answered`;
+  await adminInsert('teams', { ...team, title });
+  const id = await teamId(title);
+  await adminInsert('team_requests', { team_id: id, user_id: STUDENT });
+
+  await signIn(page, 'e2e.student', '/teams');
+  const join = card(page, title).getByRole('button', { name: /Requested/ });
+  await expect(join).toHaveAttribute('aria-pressed', 'true');
+  // The owner declines while the page is open, so the page still offers to withdraw.
+  await rest(`team_requests?team_id=eq.${id}&user_id=eq.${STUDENT}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'declined' }),
+    headers: { Prefer: 'return=minimal' },
+  });
+  await join.click();
+  await expect(page.getByRole('status')).toContainText('Couldn’t withdraw your request. The team owner already answered this request');
+  await expect(join).toHaveAttribute('aria-pressed', 'true'); // put back as it was
+});
