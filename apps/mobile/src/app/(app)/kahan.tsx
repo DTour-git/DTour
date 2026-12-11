@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, dayNum, deletePlace, fonts, getPlaces, recommendPlace, toggleHeart, weekdayCaps } from '@dtour/shared';
+import { colors, compact, dayNum, deletePlace, fonts, getPlaces, recommendPlace, toggleHeart, weekdayCaps } from '@dtour/shared';
 import { supabase } from '@/lib/supabase';
 import { uploadPhoto } from '@/lib/photo';
 import { useMe, useRequireMe } from '@/lib/auth';
@@ -29,7 +29,6 @@ const FILTERS: [string, string, 'accent' | 'accent2' | undefined][] = [
   ['delhi', 'Delhi events', 'accent'],
   ['cheap', 'Under ₹100', undefined],
 ];
-const k = (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(x));
 
 export default function Kahan() {
   const me = useMe();
@@ -200,7 +199,7 @@ export default function Kahan() {
                     >
                       <Icon name="heart" size={14} color={colors.accent700} weight={data.myHearts.has(p.id) ? 'fill' : 'duotone'} />
                       <T size={13} color={colors.accent700}>
-                        {k(p.hearts)}
+                        {compact(p.hearts)}
                       </T>
                     </Pressable>
                   </View>
