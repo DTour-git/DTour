@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  fromIstInput,
   saveWithUpload,
   IMAGE_MIME_TYPES,
   LIBRARY_FILE_ACCEPT,
@@ -233,7 +234,9 @@ export function Composer({
       }
       if (type === 'event') {
         if (!asSociety) throw new Error('Only verified society accounts can post to the Society board.');
-        if (ev.starts && Number.isNaN(Date.parse(ev.starts))) throw new Error('Enter a valid start date and time.');
+        // Typed in IST, the time every page shows, whatever the computer's own time zone.
+        const startsAt = ev.starts ? fromIstInput(ev.starts) : null;
+        if (ev.starts && !startsAt) throw new Error('Enter a valid start date and time.');
         const posterPath = poster ? await uploadPhoto(sb, me.id, poster) : null;
         await saveWithUpload(sb, posterPath, () =>
           createSocietyPost(sb, {
@@ -244,7 +247,7 @@ export function Composer({
             body: text,
             whenLabel: ev.when || 'soon',
             whereLabel: ev.where,
-            startsAt: ev.starts ? new Date(ev.starts).toISOString() : null,
+            startsAt,
             applyUrl: ev.applyUrl,
             posterPath,
           }),
