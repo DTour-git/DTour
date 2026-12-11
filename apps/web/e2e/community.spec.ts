@@ -59,6 +59,26 @@ test('a wiki edit suggested by a student goes live when a moderator approves it'
   await expect(page.getByRole('heading', { name: 'Approved heading' })).toBeVisible();
 });
 
+test('a wiki edit that changes nothing is not sent for review', async ({ page }) => {
+  const slug = `e2e-flow-${stamp}-unchanged`;
+  const summary = `${prefix} unchanged edit`;
+  await adminInsert('wiki_articles', {
+    slug,
+    title: `${prefix} unchanged guide`,
+    body: '### Unchanged heading\n\nUnchanged text.',
+    started_by: MODERATOR,
+    status: 'published',
+  });
+
+  await signIn(page, 'e2e.student', `/wiki/${slug}?tab=edit`);
+  const editor = page.getByRole('article');
+  await editor.getByPlaceholder(/What did you change/).fill(summary);
+  await editor.getByRole('button', { name: 'Submit for review' }).click();
+  await expect(page.getByText('You haven’t changed the guide yet.')).toBeVisible();
+  await expect(page).toHaveURL(/tab=edit/);
+  expect(await adminSelect('wiki_revisions', `summary=eq.${encodeURIComponent(summary)}&select=id`)).toHaveLength(0);
+});
+
 test('a reported reply shows up in the moderation queue and the moderator can remove it', async ({ page }) => {
   const body = `${prefix} reported reply`;
   await adminInsert('replies', { thread_id: 3, author_id: MODERATOR, body });

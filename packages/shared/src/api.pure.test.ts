@@ -15,6 +15,7 @@ import {
   fileSizeLabel,
   getDraft,
   setThreadAttachment,
+  suggestWikiEdit,
   acceptedByName,
   DELETED_PERSON,
   IMAGE_MIME_TYPES,
@@ -280,6 +281,14 @@ describe('composer helpers', () => {
     const from = vi.fn((t: string) => (calls.push(['from', t]), q));
     return { sb: { from } as never, from, calls };
   }
+
+  it('suggestWikiEdit refuses an edit that changes nothing, without writing', async () => {
+    const { sb, from } = fakeDb({ data: null, error: null });
+    await expect(
+      suggestWikiEdit(sb, { articleId: 1, userId: 'u1', summary: 'tidy', body: 'Same text.\n', oldBody: 'Same text.' }),
+    ).rejects.toThrow('You haven’t changed the guide yet.');
+    expect(from).not.toHaveBeenCalled();
+  });
 
   it('getDraft never queries for a malformed id', async () => {
     const { sb, from } = fakeDb({ data: null, error: null });
