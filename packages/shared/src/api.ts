@@ -1012,9 +1012,9 @@ export async function openReportCount(sb: DB) {
 export async function resolveReport(sb: DB, reportId: number, remove: boolean) {
   must(await sb.rpc('resolve_report', { p_report: reportId, p_remove: remove }));
 }
-export async function votePoll(sb: DB, threadId: number, optionId: number, userId: string) {
-  await sb.from('poll_votes').delete().eq('thread_id', threadId).eq('user_id', userId);
-  must(await sb.from('poll_votes').insert({ thread_id: threadId, option_id: optionId, user_id: userId }));
+/** Votes, or moves your vote to another option, in one step: a failure leaves your earlier vote as it was. */
+export async function votePoll(sb: DB, threadId: number, optionId: number) {
+  must(await sb.rpc('set_poll_vote', { p_thread: threadId, p_option: optionId }));
 }
 
 // ── Composer ──────────────────────────────────────────────────────────────
