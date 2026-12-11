@@ -66,6 +66,7 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
   const [reporting, setReporting] = useState<number | null>(null);
   const [promoting, setPromoting] = useState<LoungeMessage | null>(null);
   const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   // 'loading' until the room's first page arrives, 'failed' if it couldn't be loaded; bumping
   // `attempt` loads it again.
   const [attempt, setAttempt] = useState(0);
@@ -153,11 +154,18 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
 
   const loadOlder = async () => {
     const first = msgs.find((m) => m.id > 0);
-    if (!first) return;
-    const older = await getLoungeMessages(supabaseBrowser(), room, 60, first);
-    keepScroll.current = list.current ? list.current.scrollHeight - list.current.scrollTop : null;
-    setMsgs((cur) => [...older.filter((o) => !cur.some((c) => c.id === o.id)), ...cur]);
-    setHasOlder(older.length >= 60);
+    if (!first || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const older = await getLoungeMessages(supabaseBrowser(), room, 60, first);
+      keepScroll.current = list.current ? list.current.scrollHeight - list.current.scrollTop : null;
+      setMsgs((cur) => [...older.filter((o) => !cur.some((c) => c.id === o.id)), ...cur]);
+      setHasOlder(older.length >= 60);
+    } catch {
+      toast('Couldn’t load earlier messages — try again.');
+    } finally {
+      setLoadingOlder(false);
+    }
   };
 
   // Not modal: the page beside the drawer stays usable, so Tab isn't trapped.
@@ -274,8 +282,8 @@ function Drawer({ rooms, onClose }: { rooms: Room[]; onClose: () => void }) {
         }}
       >
         {hasOlder && (
-          <button className="btn btn-ghost" onClick={loadOlder} style={{ alignSelf: 'center' }}>
-            Load earlier messages
+          <button className="btn btn-ghost" onClick={loadOlder} disabled={loadingOlder} style={{ alignSelf: 'center' }}>
+            {loadingOlder ? 'Loading…' : 'Load earlier messages'}
           </button>
         )}
         {msgs.map((m) => (

@@ -187,6 +187,39 @@ test('loading older messages shows every message, even ones sent at the same mom
   }
 });
 
+test('earlier messages that fail to load say so, and load when tried again', async ({ page }) => {
+  // A full first page (60) and one more, so "Load earlier messages" shows and its page holds the first.
+  const base = Date.now() - 61_000;
+  await adminInsert(
+    'lounge_messages',
+    Array.from({ length: 61 }, (_, i) => ({
+      room_slug: 'global',
+      author_id: '00000000-0000-4000-8000-00000000e2e2',
+      body: `${prefix} older ${String(i).padStart(2, '0')}`,
+      created_at: new Date(base + i * 1000).toISOString(),
+    })),
+  );
+  await signIn(page, 'e2e.student', '/lounge');
+  const lounge = page.getByRole('dialog', { name: 'Lounge' });
+  await expect(lounge.getByText(`${prefix} older 60`)).toBeVisible();
+
+  // The earlier page is the request with a cursor ("or=" created_at…).
+  let offline = true;
+  await page.route(
+    (u) => u.pathname.endsWith('/rest/v1/lounge_messages') && u.searchParams.has('or'),
+    (route) => (offline ? route.abort('internetdisconnected') : route.fallback()),
+  );
+  const more = lounge.getByRole('button', { name: 'Load earlier messages' });
+  await more.click();
+  await expect(page.getByText('Couldn’t load earlier messages — try again.')).toBeVisible();
+  await expect(more).toBeEnabled();
+  await expect(lounge.getByText(`${prefix} older 00`)).toHaveCount(0);
+
+  offline = false;
+  await more.click();
+  await expect(lounge.getByText(`${prefix} older 00`)).toBeVisible();
+});
+
 test('an edit that fails to save puts the message back and keeps the new wording', async ({ page }) => {
   const text = `${prefix} edit fails`;
   const other = `${prefix} another message`;
