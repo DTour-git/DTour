@@ -20,6 +20,18 @@ test('pages send the security headers', async ({ request }) => {
   }
 });
 
+test('the Permissions-Policy has no retired entries', async ({ page }) => {
+  // An entry Chrome no longer knows (the retired `browsing-topics`) logs a warning on every page. Builds
+  // differ in what they support (Linux Chromium has no Web Bluetooth), so only retired entries count.
+  const warnings: string[] = [];
+  page.on('console', (m) => {
+    if (m.text().includes('Permissions-Policy') && m.text().includes('browsing-topics')) warnings.push(m.text());
+  });
+  await page.goto('/boards');
+  await page.waitForLoadState('networkidle');
+  expect(warnings).toEqual([]);
+});
+
 test('the session cookies are Secure and SameSite=Lax', async ({ page }) => {
   await signIn(page);
   // The browser client refreshes the session too; give it a page that uses it.
