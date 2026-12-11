@@ -129,6 +129,11 @@ export function fromIstInput(s: string): string | null {
   return d && !Number.isNaN(d.getTime()) && istInput(d) === `${m![1]}T${m![2]}` ? d.toISOString() : null;
 }
 
+/** Whether `s` is a real calendar date written YYYY-MM-DD (not 2026-02-31, which Postgres refuses in its own words). */
+export function isCalendarDate(s: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && fromIstInput(`${s}T12:00`) !== null;
+}
+
 export function daysBetween(fromIsoDate: string, toIsoDate: string): number {
   return Math.round((Date.parse(toIsoDate) - Date.parse(fromIsoDate)) / DAY);
 }

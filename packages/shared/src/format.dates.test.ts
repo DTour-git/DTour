@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isCalendarDate,
   POST_KIND_LABEL,
   ago,
   agoLong,
@@ -139,5 +140,15 @@ describe('monthYear', () => {
     expect(monthYear('2026-09-30T20:00:00Z')).toBe('Oct 2026');
     expect(monthYear('2026-12-31T19:00:00Z')).toBe('Jan 2027');
     expect(monthYear(new Date('2026-03-15T06:00:00Z'))).toBe('Mar 2026');
+  });
+});
+
+describe('isCalendarDate', () => {
+  it('accepts real dates written YYYY-MM-DD', () => {
+    for (const d of ['2026-02-28', '2028-02-29', '2026-12-31', '2026-01-01']) expect(isCalendarDate(d), d).toBe(true);
+  });
+  it('refuses impossible dates and other shapes', () => {
+    for (const d of ['2026-02-31', '2026-02-29', '2026-13-01', '2026-00-10', '2026-1-5', '05-01-2026', '2026-01-01 ', '', 'soon'])
+      expect(isCalendarDate(d), d).toBe(false);
   });
 });

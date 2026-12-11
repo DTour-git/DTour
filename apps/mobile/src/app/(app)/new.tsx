@@ -10,6 +10,8 @@ import {
   createTeam,
   createThread,
   createWikiArticle,
+  fromIstInput,
+  isCalendarDate,
   saveWithUpload,
   createSocietyPost,
   fonts,
@@ -317,7 +319,7 @@ function Composer({ me }: { me: ProfileRow }) {
       }
       if (type === 'team') {
         if (!eventName.trim()) throw new Error('Name the event or project.');
-        if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) throw new Error('Enter the deadline as YYYY-MM-DD.');
+        if (deadline && !isCalendarDate(deadline)) throw new Error('Enter the deadline as a real date, YYYY-MM-DD.');
         await createTeam(supabase, {
           userId: me.id,
           category: teamCategory,
@@ -338,8 +340,9 @@ function Composer({ me }: { me: ProfileRow }) {
       if (type === 'event') {
         const soc = data?.societies.find((item) => item.id === societyId) ?? data?.societies[0];
         if (!soc) throw new Error('Only verified society accounts can post to the Society board.');
-        const startTime = starts.trim() ? new Date(starts.trim().replace(' ', 'T')) : null;
-        if (startTime && Number.isNaN(startTime.getTime())) throw new Error('Enter the start as YYYY-MM-DD HH:mm.');
+        // Strict and in IST, the time every screen shows: new Date() would turn 31 Feb into 3 Mar, in the phone's own zone.
+        const startsAt = starts.trim() ? fromIstInput(starts) : null;
+        if (starts.trim() && !startsAt) throw new Error('Enter the start as a real date and time, YYYY-MM-DD HH:mm.');
         const posterPath = poster ? await uploadPhoto(supabase, me.id, poster, 'poster.jpg') : null;
         await saveWithUpload(supabase, posterPath, () =>
           createSocietyPost(supabase, {
@@ -350,7 +353,7 @@ function Composer({ me }: { me: ProfileRow }) {
             body,
             whenLabel: when || 'soon',
             whereLabel: where,
-            startsAt: startTime?.toISOString() ?? null,
+            startsAt,
             applyUrl,
             posterPath,
           }),
