@@ -188,6 +188,8 @@ test('a member votes in a poll and changes their vote, and the counts follow', a
     await expect(page.getByText('1 votes')).toBeVisible();
   } finally {
     await cleanup('threads', `id=eq.${t.id}`);
+  }
+});
 
 test('saving and joining report a refused write, and doing either twice is fine', async () => {
   const sb = await signInClient();
