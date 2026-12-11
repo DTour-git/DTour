@@ -2601,6 +2601,10 @@ export type Database = {
         Args: { p_hearted: boolean; p_place: number }
         Returns: boolean
       }
+      set_poll_vote: {
+        Args: { p_option: number; p_thread: number }
+        Returns: undefined
+      }
       set_reply_vote: {
         Args: { p_reply: number; p_value: number }
         Returns: number
