@@ -835,6 +835,25 @@ export async function editThread(sb: DB, id: number, patch: { title: string; bod
   await removeUnusedMedia(sb, [before.data?.body]);
 }
 /** The media files ("<user id>/<file>") that texts point at: image markdown, covers, posters. */
+/**
+ * Runs `save` for a post whose photo (a cover, poster or place photo) was just uploaded, at `url`. If
+ * the save fails (a rate limit, a suspension, a lost connection), the photo is removed again, so it
+ * doesn't sit unused in storage; the save's error is what the caller sees.
+ */
+export async function saveWithUpload<T>(sb: DB, url: string | null, save: () => Promise<T>): Promise<T> {
+  try {
+    return await save();
+  } catch (e) {
+    const paths = url ? mediaPaths([url]) : [];
+    if (paths.length)
+      await sb.storage
+        .from('media')
+        .remove(paths)
+        .catch(() => undefined);
+    throw e;
+  }
+}
+
 export function mediaPaths(texts: (string | null | undefined)[]): string[] {
   const found = new Set<string>();
   for (const t of texts) {

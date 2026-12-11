@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  saveWithUpload,
   IMAGE_MIME_TYPES,
   LIBRARY_FILE_ACCEPT,
   createSocietyPost,
@@ -207,7 +208,9 @@ export function Composer({
       };
       if (type === 'article') {
         const coverPath = cover ? await uploadPhoto(sb, me.id, cover) : null;
-        const slug = await createWikiArticle(sb, { userId: me.id, title, body: text, boardId: boardId || null, coverPath });
+        const slug = await saveWithUpload(sb, coverPath, () =>
+          createWikiArticle(sb, { userId: me.id, title, body: text, boardId: boardId || null, coverPath }),
+        );
         await discardDraft();
         toast(me.role === 'member' ? 'Sent to the moderators — your guide goes live once approved.' : 'Published.');
         router.push(`/wiki/${slug}`);
@@ -232,18 +235,20 @@ export function Composer({
         if (!asSociety) throw new Error('Only verified society accounts can post to the Society board.');
         if (ev.starts && Number.isNaN(Date.parse(ev.starts))) throw new Error('Enter a valid start date and time.');
         const posterPath = poster ? await uploadPhoto(sb, me.id, poster) : null;
-        await createSocietyPost(sb, {
-          userId: me.id,
-          societyId: asSociety.id,
-          kind: ev.kind,
-          title,
-          body: text,
-          whenLabel: ev.when || 'soon',
-          whereLabel: ev.where,
-          startsAt: ev.starts ? new Date(ev.starts).toISOString() : null,
-          applyUrl: ev.applyUrl,
-          posterPath,
-        });
+        await saveWithUpload(sb, posterPath, () =>
+          createSocietyPost(sb, {
+            userId: me.id,
+            societyId: asSociety.id,
+            kind: ev.kind,
+            title,
+            body: text,
+            whenLabel: ev.when || 'soon',
+            whereLabel: ev.where,
+            startsAt: ev.starts ? new Date(ev.starts).toISOString() : null,
+            applyUrl: ev.applyUrl,
+            posterPath,
+          }),
+        );
         await discardDraft();
         router.push('/societies');
         return;

@@ -5,6 +5,7 @@ import {
   IMAGE_MIME_TYPES,
   jpegHasGps,
   LIBRARY_MIME_TYPES,
+  saveWithUpload,
   uploadImage,
   uploadLibraryItem,
   type DB,
@@ -253,4 +254,23 @@ test('editing a photo out of a post removes it, unless a draft still uses it', a
     await cleanup('threads', `title=like.${encodeURIComponent(`${marker}*`)}`);
     await cleanup('drafts', `title=like.${encodeURIComponent(`${marker}*`)}`);
   }
+});
+
+test('a photo uploaded for a post that then fails to save is removed again', async () => {
+  const url = await uploadImage(sb, uid, new Blob([png], { type: 'image/png' }), 'cover.png', 'image/png');
+  paths.media.push(url.split('/object/public/media/')[1]); // in case the removal under test doesn't happen
+  expect((await fetch(url)).ok).toBe(true);
+  // The save is refused (as a rate limit or a suspension would be): its error reaches the caller.
+  await expect(
+    saveWithUpload(sb, url, async () => {
+      throw new Error('Slow down a little — try again in 5 minutes.');
+    }),
+  ).rejects.toThrow('Slow down');
+  expect((await fetch(url)).status, 'the cover nobody will see').toBe(400);
+
+  // A save that works keeps its photo.
+  const kept = await uploadImage(sb, uid, new Blob([png], { type: 'image/png' }), 'kept.png', 'image/png');
+  paths.media.push(kept.split('/object/public/media/')[1]);
+  expect(await saveWithUpload(sb, kept, async () => 'saved')).toBe('saved');
+  expect((await fetch(kept)).ok).toBe(true);
 });
