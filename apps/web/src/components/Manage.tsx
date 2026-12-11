@@ -239,6 +239,9 @@ export function TeamRequests({
       start(() => router.refresh());
     } catch (e) {
       toast((e as Error).message);
+      // A role taken meanwhile is refused: clear the choice and reload the open roles.
+      if (roleId) setRoles((r) => ({ ...r, [userId]: '' }));
+      start(() => router.refresh());
     }
   };
 
