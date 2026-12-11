@@ -1100,7 +1100,7 @@ export async function isModerator(sb: DB) {
   return !!must(await sb.rpc('is_moderator'));
 }
 
-/** New guides go to the moderation queue (moderators publish directly). Returns the slug. */
+/** Starts a guide and its first revision in one step (`create_wiki_article`): pending until a moderator approves it, unless a moderator wrote it. */
 export async function createWikiArticle(
   sb: DB,
   i: {
@@ -1113,43 +1113,23 @@ export async function createWikiArticle(
     coverPath?: string | null;
   },
 ) {
-  const mod = await isModerator(sb);
   const base = i.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 60);
   const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
-  const words = i.body.split(/\s+/).filter(Boolean).length;
-  const row = must(
-    await sb
-      .from('wiki_articles')
-      .insert({
-        slug,
-        title: i.title.trim(),
-        body: i.body,
-        dek: i.dek ?? null,
-        cover_path: i.coverPath ?? null,
-        category_id: i.categoryId ?? null,
-        board_id: i.boardId ?? null,
-        started_by: i.userId,
-        read_minutes: Math.max(1, Math.round(words / 220)),
-        status: mod ? 'published' : 'pending',
-      })
-      .select('id,slug')
-      .single(),
-  );
-  must(
-    await sb.from('wiki_revisions').insert({
-      article_id: row.id,
-      editor_id: i.userId,
-      summary: 'started the article',
-      delta_words: words,
-      body: i.body,
-      status: mod ? 'published' : 'suggested',
+  return must(
+    await sb.rpc('create_wiki_article', {
+      p_slug: slug,
+      p_title: i.title,
+      p_body: i.body,
+      p_dek: i.dek ?? undefined,
+      p_category: i.categoryId ?? undefined,
+      p_board: i.boardId ?? undefined,
+      p_cover: i.coverPath ?? undefined,
     }),
   );
-  return row.slug;
 }
 
 export async function createTeam(

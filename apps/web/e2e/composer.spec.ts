@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { createWikiArticle } from '@dtour/shared';
 import { adminInsert, adminSelect, cleanup, signIn, signInClient } from './helpers';
 
 // The composer at /new: opening a saved draft, and posting with a file that is also filed in the
@@ -14,6 +15,7 @@ const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
 test.afterAll(async () => {
   await cleanup('drafts', `user_id=eq.${STUDENT}&title=like.${marker}*`);
   await cleanup('threads', `title=like.${marker}*`);
+  await cleanup('wiki_articles', `title=like.${marker}*`);
   // Deleting the row also gives the subject counters back (triggers).
   await cleanup('library_items', `title=eq.${marker}`);
   await cleanup('activities', `user_id=eq.${STUDENT}&title=like.*${marker}*`);
@@ -134,4 +136,20 @@ test('Post waits for a photo that is still uploading into the text', async ({ pa
   await expect(post).toHaveText('Post');
   await expect(post).toBeEnabled();
   await expect(page.locator('#post-body')).toHaveValue(/!\[cat\]\(.+\)/);
+});
+
+test('a new guide is saved with its first revision, waiting for review', async () => {
+  const sb = await signInClient();
+  const title = `${marker} guide`;
+  const slug = await createWikiArticle(sb, { userId: STUDENT, title, body: 'One two three four.' });
+  const [a] = await adminSelect<{ id: number; status: string; slug: string }>(
+    'wiki_articles',
+    `title=eq.${encodeURIComponent(title)}&select=id,status,slug`,
+  );
+  expect(a).toMatchObject({ status: 'pending', slug });
+  const revs = await adminSelect<{ status: string; delta_words: number; editor_id: string }>(
+    'wiki_revisions',
+    `article_id=eq.${a.id}&select=status,delta_words,editor_id`,
+  );
+  expect(revs).toEqual([{ status: 'suggested', delta_words: 4, editor_id: STUDENT }]);
 });
