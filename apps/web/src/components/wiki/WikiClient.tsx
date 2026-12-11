@@ -188,22 +188,25 @@ export function TalkActions({ id, authorId }: { id: number; authorId: string }) 
   const { me, requireMe, toast } = useShell();
   const router = useRouter();
   const [reporting, setReporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const mine = me?.id === authorId;
   const moderator = me?.role === 'moderator' || me?.role === 'admin';
   const remove = async () => {
-    if (!confirm(mine ? 'Delete your talk post? This can’t be undone.' : 'Remove this talk post for everyone?')) return;
+    if (deleting || !confirm(mine ? 'Delete your talk post? This can’t be undone.' : 'Remove this talk post for everyone?')) return;
+    setDeleting(true);
     try {
       await deleteWikiTalk(supabaseBrowser(), id);
       toast(mine ? 'Talk post deleted.' : 'Talk post removed.');
       router.refresh();
     } catch (e) {
       toast((e as Error).message);
+      setDeleting(false);
     }
   };
   return (
     <span style={{ display: 'inline-flex', gap: 14, marginLeft: 10, fontSize: 13, color: 'var(--color-neutral-700)' }}>
       {(mine || moderator) && (
-        <button style={linkBtn} onClick={remove}>
+        <button style={linkBtn} disabled={deleting} onClick={remove}>
           {mine ? 'Delete' : 'Remove'}
         </button>
       )}

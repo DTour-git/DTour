@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { deletePlace } from '@dtour/shared';
 import { supabaseBrowser } from '@/lib/supabase-browser';
@@ -10,22 +11,25 @@ import { linkBtn } from './Manage';
 export function PlaceRemove({ placeId, authorId }: { placeId: number; authorId: string | null }) {
   const { me, toast } = useShell();
   const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
   if (!me) return null;
   const mine = authorId !== null && me.id === authorId;
   const moderator = me.role === 'moderator' || me.role === 'admin';
   if (!mine && !moderator) return null;
   const remove = async () => {
-    if (!confirm(mine ? 'Delete the place you added? This can’t be undone.' : 'Remove this place for everyone?')) return;
+    if (deleting || !confirm(mine ? 'Delete the place you added? This can’t be undone.' : 'Remove this place for everyone?')) return;
+    setDeleting(true);
     try {
       await deletePlace(supabaseBrowser(), placeId);
       toast(mine ? 'Place deleted.' : 'Place removed.');
       router.refresh();
     } catch (e) {
       toast((e as Error).message);
+      setDeleting(false);
     }
   };
   return (
-    <button style={{ ...linkBtn, fontSize: 13, color: 'var(--color-neutral-700)' }} onClick={remove}>
+    <button style={{ ...linkBtn, fontSize: 13, color: 'var(--color-neutral-700)' }} disabled={deleting} onClick={remove}>
       {mine ? 'Delete' : 'Remove'}
     </button>
   );

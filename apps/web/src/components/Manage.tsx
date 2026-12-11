@@ -135,13 +135,17 @@ export function ThreadManage({
   const [open, setOpen] = useState<'edit' | 'report' | null>(null);
   const [f, setF] = useState({ title: thread.title, body: thread.body });
   const [pending, start] = useTransition();
+  // A save or delete in flight: its button waits, so a second click can't send it again.
+  const [working, setWorking] = useState<'save' | 'delete' | null>(null);
   const mine = me?.id === thread.authorId;
 
   const save = async () => {
+    if (working) return;
     if (f.title.trim().length < 3) {
       toast('The title needs at least 3 characters.');
       return;
     }
+    setWorking('save');
     try {
       await editThread(supabaseBrowser(), thread.id, f);
       setOpen(null);
@@ -149,16 +153,20 @@ export function ThreadManage({
       toast('Saved.');
     } catch (e) {
       toast((e as Error).message);
+    } finally {
+      setWorking(null);
     }
   };
   const remove = async () => {
-    if (!confirm('Delete this thread and all its replies? This can’t be undone.')) return;
+    if (working || !confirm('Delete this thread and all its replies? This can’t be undone.')) return;
+    setWorking('delete');
     try {
       await deleteThread(supabaseBrowser(), thread.id);
       toast('Thread deleted.');
       router.push(`/b/${boardSlug}`);
     } catch (e) {
       toast((e as Error).message);
+      setWorking(null);
     }
   };
 
@@ -170,7 +178,7 @@ export function ThreadManage({
             <Icon name="pencil-simple-line" size={16} />
             Edit
           </button>
-          <button style={linkBtn} onClick={remove}>
+          <button style={linkBtn} disabled={!!working} onClick={remove}>
             <Icon name="trash" size={16} />
             Delete
           </button>
@@ -203,8 +211,8 @@ export function ThreadManage({
             <button className="btn btn-ghost" onClick={() => setOpen(null)}>
               Cancel
             </button>
-            <button className="btn btn-primary" disabled={pending} onClick={save}>
-              Save
+            <button className="btn btn-primary" disabled={pending || !!working} onClick={save}>
+              {working === 'save' ? 'Saving…' : 'Save'}
             </button>
           </div>
         </Dialog>
