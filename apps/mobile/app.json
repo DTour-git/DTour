@@ -41,7 +41,20 @@
       ],
       "expo-image",
       "expo-status-bar",
-      "expo-secure-store"
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DTour opens your photos so you can add one to a post or a place.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
