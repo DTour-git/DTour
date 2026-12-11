@@ -2597,6 +2597,10 @@ export type Database = {
         }
       }
       search_total: { Args: { p_kind?: string }; Returns: number }
+      set_poll_vote: {
+        Args: { p_option: number; p_thread: number }
+        Returns: undefined
+      }
       set_reply_vote: {
         Args: { p_reply: number; p_value: number }
         Returns: number

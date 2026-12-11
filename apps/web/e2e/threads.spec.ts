@@ -155,3 +155,38 @@ test('a vote that fails is undone and says why', async ({ page }) => {
   await expect(page.getByText('Couldn’t save your vote. Slow down a little — try again in 3 minutes.')).toBeVisible();
   await expect(up).toHaveAttribute('aria-pressed', before ?? 'false');
 });
+
+test('a member votes in a poll and changes their vote, and the counts follow', async ({ page }) => {
+  const title = `e2e poll ${Date.now()}`;
+  await adminInsert('threads', {
+    board_id: CAMPUS_BUZZ,
+    author_id: '00000000-0000-4000-8000-00000000e2e2',
+    kind: 'poll',
+    title,
+    body: 'Which one?',
+  });
+  const [t] = await adminSelect<{ id: number }>('threads', `title=eq.${encodeURIComponent(title)}&select=id`);
+  await adminInsert('poll_options', [
+    { thread_id: t.id, label: 'Option one', sort: 0 },
+    { thread_id: t.id, label: 'Option two', sort: 1 },
+  ]);
+  const counts = async () =>
+    (await adminSelect<{ label: string; votes: number }>('poll_options', `thread_id=eq.${t.id}&select=label,votes&order=sort`)).map(
+      (o) => o.votes,
+    );
+  try {
+    await signIn(page, 'e2e.student', `/t/${t.id}`);
+    const voted = () => page.waitForResponse((r) => r.url().includes('/rpc/set_poll_vote') && r.ok());
+    let done = voted();
+    await page.getByRole('button', { name: /^Option one/ }).click();
+    await done;
+    await expect.poll(counts).toEqual([1, 0]);
+    done = voted();
+    await page.getByRole('button', { name: /^Option two/ }).click();
+    await done;
+    await expect.poll(counts).toEqual([0, 1]);
+    await expect(page.getByText('1 votes')).toBeVisible();
+  } finally {
+    await cleanup('threads', `id=eq.${t.id}`);
+  }
+});

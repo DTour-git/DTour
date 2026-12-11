@@ -476,7 +476,7 @@ export function PollBox({
     setOpts(opts.map((o) => ({ ...o, votes: o.votes + (o.id === id ? 1 : 0) - (o.id === sel ? 1 : 0) })));
     setSel(id);
     try {
-      await votePoll(supabaseBrowser(), threadId, id, me.id);
+      await votePoll(supabaseBrowser(), threadId, id);
     } catch (e) {
       setOpts(prev.opts);
       setSel(prev.sel);
