@@ -50,6 +50,7 @@ export function ModQueue({
       router.refresh();
     } catch (e) {
       toast((e as Error).message);
+      router.refresh(); // another moderator may have just dealt with it: show the queue as it is now
     } finally {
       setBusy(null);
     }
